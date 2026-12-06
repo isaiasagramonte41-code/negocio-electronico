@@ -311,7 +311,7 @@
                     </button>
                 </div>
 
-                <!-- Acciones y Perfil (ir al inicio del sistema) -->
+                <!-- Acciones, Perfil y Cerrar sesión -->
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <button type="button" onclick="irAlInicioDelSistema()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sky-300">
                         Inicio
@@ -326,6 +326,10 @@
                     <button type="button" onclick="irAlInicioDelSistema()"
                             class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white">
                         👤 Perfil: <span id="perfil-nombre-btn">Usuario</span>
+                    </button>
+                    <button type="button" onclick="cerrarSesion()"
+                            class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-white">
+                        Cerrar sesión
                     </button>
                 </div>
             </div>
@@ -690,6 +694,26 @@
                 ? `¡Bienvenido a TechStore RD, ${data.usuario}! Tiempo estimado para entrar: ${data.tiempo_acceso}.`
                 : `¡Bienvenido a TechStore RD, ${data.usuario}!`;
             entrarAlSistemaPrincipal(data.usuario, saludo);
+        }
+
+        async function cerrarSesion() {
+            await fetch("/api/auth/logout", { method: "POST" });
+            carrito = [];
+            deseos.clear();
+            ordenActualId = null;
+            renderCarrito();
+            document.getElementById("contador-deseos").innerText = "0";
+            document.querySelectorAll(".prod-card button[onclick^='toggleDeseo']").forEach(btn => {
+                btn.innerText = "♡";
+                btn.classList.remove("text-rose-600");
+            });
+            document.getElementById("panel-orden-generada").classList.add("hidden");
+            document.getElementById("login-password").value = "";
+            document.getElementById("social-pass").value = "";
+            document.getElementById("sistema-principal").classList.add("hidden");
+            document.getElementById("pantalla-auth").classList.remove("hidden");
+            mostrarVistaLogin("Sesión cerrada correctamente.");
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         function abrirModalRestablecer() {
