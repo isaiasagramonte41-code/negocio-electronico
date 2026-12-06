@@ -3,7 +3,6 @@ import xml.sax.saxutils as saxutils
 import uuid
 import base64
 import hashlib
-import random
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session, Response
 from cryptography.hazmat.primitives import hashes, serialization
@@ -77,9 +76,9 @@ PRODUCTOS = [
     }
 ]
 
-# Almacenamiento en memoria para la sesión de demostración
 ORDENES = {}
 PUBLICACIONES_C2C = []
+TIEMPO_ENTREGA_MAXIMO = "Su pedido llegará en 4 a 6 días como máximo."
 
 
 def firmar_xml_ecf(xml_contenido: str) -> str:
@@ -94,7 +93,7 @@ def firmar_xml_ecf(xml_contenido: str) -> str:
 
 def generar_ecf_xml(orden: dict):
     """Construye el XML de Comprobante Fiscal Electrónico (e-CF) DGII firmado."""
-    tipo_ecf = "31" if orden["modelo"] == "B2B" else "32"  # E31 Crédito Fiscal / E32 Consumo
+    tipo_ecf = "31" if orden["modelo"] == "B2B" else "32"
     ncf = f"E{tipo_ecf}{str(orden['secuencia']).zfill(10)}"
     fecha_emision = _esc_xml(orden["fecha"])
     metodo_pago = _esc_xml(orden["metodo_pago"])
@@ -120,6 +119,7 @@ def generar_ecf_xml(orden: dict):
             <eNCF>{ncf}</eNCF>
             <FechaEmision>{fecha_emision}</FechaEmision>
             <TipoPago>{metodo_pago}</TipoPago>
+            <TiempoEntregaEstimado>{_esc_xml(TIEMPO_ENTREGA_MAXIMO)}</TiempoEntregaEstimado>
         </IdDoc>
         <Emisor>
             <RNCEmisor>131998877</RNCEmisor>
@@ -183,6 +183,7 @@ def generar_ubl_xml(orden: dict) -> str:
     <cbc:IssueDate>{_esc_xml(orden['fecha'][:10])}</cbc:IssueDate>
     <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
     <cbc:DocumentCurrencyCode>DOP</cbc:DocumentCurrencyCode>
+    <cbc:Note>{_esc_xml(TIEMPO_ENTREGA_MAXIMO)}</cbc:Note>
     <cac:AccountingSupplierParty>
         <cac:Party>
             <cac:PartyName><cbc:Name>TechStore RD SRL</cbc:Name></cac:PartyName>
@@ -209,37 +210,39 @@ def index():
     return render_template("index.html", productos=PRODUCTOS)
 
 
+@app.route("/api/auth/acceso-usuario", methods=["POST"])
 @app.route("/api/auth/solicitar-2fa", methods=["POST"])
-def solicitar_2fa():
-    """Requisito 5: Seguridad - Autenticación en dos factores (2FA)."""
+def acceso_usuario():
+    """Acceso directo ingresando usuario o correo, sin requerir código OTP."""
     data = request.get_json(silent=True) or {}
-    correo = str(data.get("correo", "")).strip()
-    if not correo:
-        return jsonify({"ok": False, "error": "Ingresa un correo válido."}), 400
+    usuario = str(data.get("usuario") or data.get("correo") or "").strip()
+    if not usuario:
+        return jsonify({"ok": False, "error": "Ingresa tu usuario o correo."}), 400
 
-    codigo = str(random.randint(100000, 999999))
-    session["otp_codigo"] = codigo
-    session["otp_correo"] = correo
+    session["usuario_activo"] = usuario
+    session["otp_correo"] = usuario
+    session["autenticado"] = True
     return jsonify({
         "ok": True,
-        "mensaje": f"Código 2FA enviado a {correo}",
-        "codigo_demo": codigo
+        "usuario": usuario,
+        "correo": usuario,
+        "mensaje": f"Usuario {usuario} confirmado."
     })
 
 
 @app.route("/api/auth/verificar-2fa", methods=["POST"])
 def verificar_2fa():
     data = request.get_json(silent=True) or {}
-    codigo = str(data.get("codigo", "")).strip()
-    if codigo and codigo == session.get("otp_codigo"):
-        session["autenticado"] = True
-        return jsonify({"ok": True, "correo": session.get("otp_correo")})
-    return jsonify({"ok": False, "error": "Código 2FA incorrecto."}), 401
+    usuario = str(data.get("usuario") or data.get("correo") or session.get("usuario_activo") or "Cliente").strip()
+    session["usuario_activo"] = usuario
+    session["otp_correo"] = usuario
+    session["autenticado"] = True
+    return jsonify({"ok": True, "usuario": usuario, "correo": usuario})
 
 
 @app.route("/api/c2c-c2b", methods=["POST"])
 def registrar_oferta_c2c():
-    """Requisito 1: Soporte para modelos C2C (venta entre usuarios) y C2B (usuario vende a la empresa)."""
+    """Soporte para modelos C2C y C2B."""
     data = request.get_json(silent=True) or {}
     tipo = str(data.get("tipo", "C2C")).strip() or "C2C"
     try:
@@ -261,10 +264,8 @@ def registrar_oferta_c2c():
 
 @app.route("/api/checkout", methods=["POST"])
 def procesar_checkout():
-    """Requisitos 1, 3, 4, 5, 6, 7 y 8 integrados en el cierre de compra."""
+    """Cierre de compra con cálculo de ITBIS, entrega en 4 a 6 días como máximo y emisión e-CF / UBL."""
     data = request.get_json(silent=True) or {}
-    if not session.get("autenticado"):
-        return jsonify({"ok": False, "error": "Debes completar la verificación de seguridad 2FA antes de pagar."}), 403
 
     if not data.get("acepta_privacidad"):
         return jsonify({"ok": False, "error": "Debes aceptar la Política de Protección de Datos."}), 400
@@ -301,7 +302,9 @@ def procesar_checkout():
         sub = round(precio_unit * cant, 2)
         subtotal = round(subtotal + sub, 2)
         items_procesados.append({
+            "id": prod["id"],
             "nombre": prod["nombre"],
+            "imagen": prod["imagen"],
             "cantidad": cant,
             "precio": precio_unit,
             "subtotal": sub
@@ -314,22 +317,25 @@ def procesar_checkout():
     total = round(subtotal + itbis, 2)
     orden_id = f"ORD-{str(uuid.uuid4())[:6].upper()}"
     secuencia = len(ORDENES) + 1
+    usuario_cliente = str(data.get("usuario") or session.get("usuario_activo") or data.get("nombre") or "Cliente").strip()
 
     orden = {
         "id": orden_id,
         "secuencia": secuencia,
         "fecha": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "modelo": modelo,
-        "cliente_nombre": str(data.get("nombre", "")).strip(),
-        "cliente_correo": session.get("otp_correo"),
+        "usuario": usuario_cliente,
+        "cliente_nombre": str(data.get("nombre", "")).strip() or usuario_cliente,
+        "cliente_correo": usuario_cliente,
         "rnc": str(data.get("rnc", "")).strip(),
         "direccion": str(data.get("direccion", "")).strip(),
         "metodo_pago": str(data.get("metodo_pago", "")).strip(),
+        "tiempo_entrega": TIEMPO_ENTREGA_MAXIMO,
         "items": items_procesados,
         "subtotal": subtotal,
         "itbis": itbis,
         "total": total,
-        "estado_entrega": "Pago Confirmado -> En Preparación en Almacén"
+        "estado_entrega": "Pago Confirmado -> En Preparación en Almacén (Entrega en 4 a 6 días como máximo)"
     }
 
     xml_ecf, ncf, cod_seg = generar_ecf_xml(orden)
@@ -346,13 +352,13 @@ def procesar_checkout():
 
 @app.route("/api/orden/<orden_id>/estado", methods=["POST"])
 def avanzar_estado(orden_id):
-    """Requisito 3: Trazabilidad del proceso de compra (Del catálogo a la entrega)."""
+    """Trazabilidad del proceso de compra (Del catálogo a la entrega)."""
     orden = ORDENES.get(orden_id)
     if not orden:
         return jsonify({"ok": False}), 404
     estados = [
-        "Pago Confirmado -> En Preparación en Almacén",
-        "Despachado -> En Ruta de Entrega",
+        "Pago Confirmado -> En Preparación en Almacén (Entrega en 4 a 6 días como máximo)",
+        "Despachado -> En Ruta de Entrega (Llegada estimada: 4 a 6 días como máximo)",
         "Entregado al Cliente (Firma Digital Recibida)"
     ]
     actual = orden["estado_entrega"]
