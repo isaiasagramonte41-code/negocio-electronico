@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore RD | Negocio Electrónico Integral (B2C / B2B / e-CF / UBL)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <!-- Barra Superior -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                    ⚡ TechStore RD <span class="text-xs bg-emerald-600 px-2 py-0.5 rounded-full">HTTPS + e-CF + UBL 2.1</span>
+                </h1>
+                <p class="text-xs text-slate-400">Plataforma de Comercio Electrónico Multi-Modelo</p>
+            </div>
+
+            <!-- Selector de Modelo de Negocio (Requisito 1) -->
+            <div class="flex items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700">
+                <span class="text-xs text-slate-300 px-2 font-semibold">Modelo:</span>
+                <button type="button" onclick="cambiarModelo('B2C')" id="btn-B2C" class="px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">B2C (Consumidor)</button>
+                <button type="button" onclick="cambiarModelo('B2B')" id="btn-B2B" class="px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700">B2B (Empresa)</button>
+                <button type="button" onclick="mostrarSeccion('c2c')" class="px-3 py-1 rounded text-xs font-bold text-amber-300 hover:bg-slate-700">C2C / C2B</button>
+                <button type="button" onclick="mostrarSeccion('rubrica')" class="px-3 py-1 rounded text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600">📋 8 Requisitos</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+
+        <!-- Banner informativo del modelo activo -->
+        <div id="banner-modelo" class="mb-6 p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap justify-between items-center gap-4">
+            <div>
+                <h2 class="font-bold text-blue-900 text-sm" id="titulo-modelo">Modo Activo: B2C (Business-to-Consumer)</h2>
+                <p class="text-xs text-blue-700" id="desc-modelo">Compra unitaria al detalle. Emite Comprobante Fiscal Electrónico de Consumo (e-CF Tipo E32).</p>
+            </div>
+            <div class="text-xs font-mono bg-white px-3 py-1.5 rounded border border-blue-200 text-slate-600">
+                Seguridad: <span id="badge-2fa" class="text-red-600 font-bold">2FA Pendiente</span>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 1: TIENDA PRINCIPAL (CATÁLOGO + CARRITO/CHECKOUT) -->
+        <div id="seccion-tienda" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Catálogo (Requisito 2) -->
+            <div class="lg:col-span-2 space-y-4">
+                <h3 class="text-lg font-bold text-slate-800">1. Catálogo de Productos Tecnológicos</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {% for p in productos %}
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start">
+                                <span class="text-4xl">{{ p.imagen }}</span>
+                                <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded font-medium">{{ p.categoria }}</span>
+                            </div>
+                            <h4 class="font-bold text-base mt-3">{{ p.nombre }}</h4>
+                            <p class="text-xs text-slate-500 mt-1">{{ p.descripcion }}</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100">
+                            <div class="flex justify-between items-baseline">
+                                <div>
+                                    <span class="text-xs text-slate-400 block">Precio unitario:</span>
+                                    <span class="text-lg font-extrabold text-slate-900 precio-display"
+                                          data-b2c="{{ p.precio_b2c }}"
+                                          data-b2b="{{ p.precio_b2b }}">
+                                        RD$ {{ "{:,.2f}".format(p.precio_b2c) }}
+                                    </span>
+                                </div>
+                                <span class="text-xs text-amber-700 font-semibold hidden badge-min-b2b">Mín. B2B: {{ p.min_b2b }} uds</span>
+                            </div>
+                            <button type="button"
+                                    data-id="{{ p.id }}"
+                                    data-nombre="{{ p.nombre | e }}"
+                                    data-imagen="{{ p.imagen | e }}"
+                                    data-b2c="{{ p.precio_b2c }}"
+                                    data-b2b="{{ p.precio_b2b }}"
+                                    data-min-b2b="{{ p.min_b2b }}"
+                                    onclick="agregarCarritoDesdeBoton(this)"
+                                    class="mt-3 w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-lg transition">
+                                + Agregar al Carrito
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Panel Derecho: Acceso Usuario / 2FA + Carrito + Checkout -->
+            <div class="space-y-6">
+
+                <!-- Acceso directo por usuario + Seguridad 2FA (Requisito 5) -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">🔐 Paso 1: Acceso de Usuario y Seguridad 2FA</h3>
+                    <p class="text-xs text-slate-500 mt-1">Ingresa tu usuario o correo para continuar directo sin necesidad de código, o solicita un código 2FA si lo prefieres.</p>
+                    <div class="mt-3 space-y-2">
+                        <input type="text" id="correo-2fa" placeholder="usuario o tu-correo@empresa.com" class="w-full text-xs border rounded-lg p-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <button type="button" onclick="accesoDirectoUsuario()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 rounded-lg">
+                                Continuar con Usuario
+                            </button>
+                            <button type="button" onclick="enviar2FA()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 rounded-lg">
+                                Enviar Código 2FA
+                            </button>
+                        </div>
+                        <div id="box-verificar-otp" class="hidden pt-2 space-y-2">
+                            <p id="msg-otp-demo" class="text-xs bg-amber-50 text-amber-800 p-2 rounded border border-amber-200 font-mono"></p>
+                            <div class="flex gap-2">
+                                <input type="text" id="input-otp" placeholder="Código 6 dígitos" class="w-full text-xs border rounded-lg p-2">
+                                <button type="button" onclick="confirmar2FA()" class="bg-emerald-600 text-white text-xs font-bold px-4 rounded-lg">Validar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carrito estilo Temu y Checkout (Requisitos 3, 4 y 6) -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-sm text-slate-800">🛒 Paso 2: Carrito y Checkout</h3>
+                        <span class="text-[11px] bg-orange-100 text-orange-700 font-bold px-2 py-0.5 rounded-full">Vista Rápida</span>
+                    </div>
+
+                    <div id="lista-carrito" class="mt-3 space-y-2.5 text-xs text-slate-600">
+                        <p class="italic text-slate-400">No hay productos en el carrito.</p>
+                    </div>
+
+                    <div class="mt-3 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                        🚚 Su pedido llegará en 4 a 6 días como máximo.
+                    </div>
+
+                    <div class="border-t mt-3 pt-3 text-xs space-y-1">
+                        <div class="flex justify-between"><span>Subtotal:</span><span id="txt-subtotal">RD$ 0.00</span></div>
+                        <div class="flex justify-between"><span>ITBIS (18%):</span><span id="txt-itbis">RD$ 0.00</span></div>
+                        <div class="flex justify-between font-bold text-sm text-slate-900 pt-1"><span>Total:</span><span id="txt-total">RD$ 0.00</span></div>
+                    </div>
+
+                    <div class="mt-4 space-y-2.5 border-t pt-4">
+                        <input type="text" id="cliente-nombre" placeholder="Nombre completo o Razón Social" class="w-full text-xs border rounded-lg p-2">
+                        <input type="text" id="cliente-rnc" placeholder="RNC (Obligatorio para B2B / e-CF E31)" class="w-full text-xs border rounded-lg p-2 hidden">
+                        <input type="text" id="cliente-direccion" placeholder="Dirección física de entrega" class="w-full text-xs border rounded-lg p-2">
+
+                        <!-- Medio de Pago (Requisito 4) -->
+                        <div>
+                            <label class="text-xs font-bold text-slate-700 block mb-1">Medio de Pago:</label>
+                            <select id="metodo-pago" class="w-full text-xs border rounded-lg p-2 bg-white">
+                                <option value="PayPal">PayPal</option>
+                                <option value="Banreservas (Transferencia / Banca en Línea)">Banreservas (Transferencia / Banca en Línea)</option>
+                                <option value="Tarjeta Crédito/Débito (Pasarela Stripe/Azul)">Tarjeta Crédito/Débito (Visa / Mastercard / Amex)</option>
+                                <option value="Banco Popular Dominicano">Banco Popular Dominicano</option>
+                                <option value="Banco BHD">Banco BHD</option>
+                                <option value="Transferencia Bancaria ACH / Crédito Net-30">Transferencia Bancaria ACH / Crédito Net-30</option>
+                                <option value="Apple Pay">Apple Pay</option>
+                                <option value="Google Pay">Google Pay</option>
+                                <option value="Efectivo / Contra Entrega">Efectivo / Contra Entrega</option>
+                            </select>
+                        </div>
+
+                        <!-- Protección de Datos (Requisito 6) -->
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-600">
+                            <label class="flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" id="acepta-privacidad" class="mt-0.5">
+                                <span><strong>Protección de Datos (Ley 172-13):</strong> Solo recolectamos nombre, correo, RNC y dirección para facturación e-CF y entrega (su pedido llegará en 4 a 6 días como máximo). Tus datos viajan cifrados bajo TLS 1.3 y no almacenamos números de tarjeta.</span>
+                            </label>
+                        </div>
+
+                        <button type="button" onclick="finalizarCompra()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-lg shadow">
+                            Pagar y Emitir Factura e-CF Firmada
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RESULTADO DE COMPRA: TRACKING + FACTURA e-CF FIRMADA + UBL 2.1 (Requisitos 3, 7 y 8) -->
+        <div id="panel-orden-generada" class="hidden mt-8 bg-white p-6 rounded-xl shadow-md border-2 border-emerald-500 space-y-6">
+            <div class="flex flex-wrap justify-between items-center gap-4 border-b pb-4">
+                <div>
+                    <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">COMPRA EXITOSA</span>
+                    <h3 class="text-xl font-bold mt-1">Orden <span id="ord-id"></span> | e-NCF: <span id="ord-ncf" class="font-mono text-blue-700"></span></h3>
+                    <p class="text-xs text-slate-500">Código Seguridad DGII: <strong id="ord-cod-seg" class="font-mono"></strong></p>
+                    <p class="text-xs text-emerald-700 font-bold mt-1">🚚 Su pedido llegará en 4 a 6 días como máximo.</p>
+                </div>
+                <div class="flex gap-2">
+                    <a id="btn-descargar-ecf" href="#" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-lg">⬇️ Descargar e-CF XML Firmado</a>
+                    <a id="btn-descargar-ubl" href="#" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg">⬇️ Exportar Estándar UBL 2.1</a>
+                </div>
+            </div>
+
+            <!-- Proceso de compra / Logística (Requisito 3) -->
+            <div class="bg-slate-50 p-4 rounded-lg border flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <span class="text-xs font-bold text-slate-500 uppercase">Estado Logístico (Del catálogo a la entrega):</span>
+                    <p id="ord-estado-entrega" class="text-sm font-bold text-indigo-700 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="avanzarEntrega()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-lg">
+                    Simular Siguiente Etapa de Entrega →
+                </button>
+            </div>
+
+            <!-- Visor de XML e-CF y UBL en vivo -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-700 mb-1">📄 Vista Previa: Factura Electrónica e-CF Firmada (XML-DSig RSA-SHA256)</h4>
+                    <pre id="visor-ecf" class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[11px] overflow-x-auto h-64"></pre>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-slate-700 mb-1">🌐 Vista Previa: Intercambio Estándar OASIS UBL 2.1</h4>
+                    <pre id="visor-ubl" class="bg-slate-900 text-sky-300 p-3 rounded-lg text-[11px] overflow-x-auto h-64"></pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: MODELOS C2C y C2B (Requisito 1 Complementario) -->
+        <div id="seccion-c2c" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold">Módulo C2C (Entre Consumidores) y C2B (Consumidor vende a Empresa)</h3>
+                <button type="button" onclick="mostrarSeccion('tienda')" class="text-xs text-blue-600 font-bold">← Volver a la tienda</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <select id="c2c-tipo" class="border rounded-lg p-2 text-xs">
+                    <option value="C2C">C2C: Vender a otro usuario</option>
+                    <option value="C2B">C2B: Vender equipo usado a TechStore</option>
+                </select>
+                <input type="text" id="c2c-vendedor" placeholder="Tu nombre" class="border rounded-lg p-2 text-xs">
+                <input type="text" id="c2c-producto" placeholder="Equipo / Modelo" class="border rounded-lg p-2 text-xs">
+                <div class="flex gap-2">
+                    <input type="number" id="c2c-precio" placeholder="Precio RD$" class="border rounded-lg p-2 text-xs w-full">
+                    <button type="button" onclick="publicarC2C()" class="bg-amber-600 text-white text-xs font-bold px-4 rounded-lg">Publicar</button>
+                </div>
+            </div>
+            <div id="lista-c2c" class="text-xs space-y-2 pt-2"></div>
+        </div>
+
+        <!-- SECCIÓN 3: TABLA DE CUMPLIMIENTO DE LOS 8 PUNTOS DEL TRABAJO FINAL -->
+        <div id="seccion-rubrica" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-slate-900">📋 Arquitectura y Cumplimiento de los 8 Requisitos</h3>
+                <button type="button" onclick="mostrarSeccion('tienda')" class="text-xs text-blue-600 font-bold">← Volver a la tienda</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>1. Modelo (B2C, B2B, C2C, C2B):</strong> Selector dinámico que ajusta precios, cantidades mínimas (MOQ), validación de RNC y tipo de comprobante fiscal.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>2. Producto o Servicio:</strong> Hardware y soluciones tecnológicas empresariales con tarifas escalonadas por volumen.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>3. Proceso de Compra:</strong> Flujo completo desde catálogo y carrito hasta pago, preparación en almacén, despacho en ruta y entrega confirmada (4 a 6 días como máximo).</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>4. Medio de Pago:</strong> PayPal, Banreservas, Tarjetas, Banco Popular, Banco BHD, Transferencia ACH / Crédito Net-30, Apple Pay, Google Pay y Efectivo / Contra Entrega.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>5. Seguridad:</strong> Acceso directo por usuario o verificación 2FA con código OTP, HTTPS/TLS y firmas criptográficas RSA-2048.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>6. Protección de Datos:</strong> Minimización de datos personales bajo Ley 172-13, consentimiento informado explícito y no almacenamiento de tarjetas.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>7. Facturación Electrónica (e-CF):</strong> Generación de XML estándar DGII (E31 Crédito Fiscal / E32 Consumo) firmado digitalmente con SHA-256 + RSA.</div>
+                <div class="p-4 border rounded-lg bg-slate-50"><strong>8. Estándares de Intercambio:</strong> Exportación nativa en <strong>OASIS UBL 2.1</strong> (Universal Business Language) para interoperabilidad con cualquier ERP o sistema contable.</div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let modeloActual = "B2C";
+        let carrito = [];
+        let ordenActualId = null;
+
+        function formatoRD(valor) {
+            return "RD$ " + Number(valor || 0).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function mostrarSeccion(sec) {
+            document.getElementById("seccion-tienda").classList.toggle("hidden", sec !== "tienda");
+            document.getElementById("seccion-c2c").classList.toggle("hidden", sec !== "c2c");
+            document.getElementById("seccion-rubrica").classList.toggle("hidden", sec !== "rubrica");
+        }
+
+        function cambiarModelo(modelo) {
+            modeloActual = modelo;
+            mostrarSeccion("tienda");
+            document.getElementById("btn-B2C").className = modelo === "B2C"
+                ? "px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+                : "px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700";
+            document.getElementById("btn-B2B").className = modelo === "B2B"
+                ? "px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+                : "px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700";
+
+            document.getElementById("cliente-rnc").classList.toggle("hidden", modelo !== "B2B");
+            document.querySelectorAll(".badge-min-b2b").forEach(el => el.classList.toggle("hidden", modelo !== "B2B"));
+
+            document.getElementById("titulo-modelo").innerText = modelo === "B2B"
+                ? "Modo Activo: B2B (Business-to-Business / Mayorista)"
+                : "Modo Activo: B2C (Business-to-Consumer)";
+            document.getElementById("desc-modelo").innerText = modelo === "B2B"
+                ? "Precios preferenciales por volumen, requiere RNC y emite e-CF de Crédito Fiscal (Tipo E31)."
+                : "Compra unitaria al detalle. Emite Comprobante Fiscal Electrónico de Consumo (e-CF Tipo E32).";
+
+            document.querySelectorAll(".precio-display").forEach(el => {
+                const val = parseFloat(modelo === "B2B" ? el.dataset.b2b : el.dataset.b2c);
+                el.innerText = formatoRD(val);
+            });
+            renderCarrito();
+        }
+
+        function agregarCarritoDesdeBoton(btn) {
+            const id = parseInt(btn.dataset.id, 10);
+            const nombre = btn.dataset.nombre;
+            const imagen = btn.dataset.imagen || "📦";
+            const precioB2C = parseFloat(btn.dataset.b2c);
+            const precioB2B = parseFloat(btn.dataset.b2b);
+            const minB2B = parseInt(btn.dataset.minB2b, 10) || 1;
+            agregarCarrito(id, nombre, precioB2C, precioB2B, minB2B, imagen);
+        }
+
+        function agregarCarrito(id, nombre, precioB2C, precioB2B, minB2B, imagen = "📦") {
+            const existente = carrito.find(i => i.id === id);
+            const cantInicial = modeloActual === "B2B" ? minB2B : 1;
+            if (existente) {
+                existente.cantidad += 1;
+            } else {
+                carrito.push({ id, nombre, imagen, precioB2C, precioB2B, minB2B, cantidad: cantInicial });
+            }
+            renderCarrito();
+        }
+
+        function cambiarCantidadItem(idx, delta) {
+            const item = carrito[idx];
+            if (!item) return;
+            const minPermitido = modeloActual === "B2B" ? item.minB2B : 1;
+            const nuevaCant = item.cantidad + delta;
+            if (nuevaCant < minPermitido) {
+                carrito.splice(idx, 1);
+            } else {
+                item.cantidad = nuevaCant;
+            }
+            renderCarrito();
+        }
+
+        function renderCarrito() {
+            const cont = document.getElementById("lista-carrito");
+            if (carrito.length === 0) {
+                cont.innerHTML = "<p class=\"italic text-slate-400\">No hay productos en el carrito.</p>";
+                document.getElementById("txt-subtotal").innerText = "RD$ 0.00";
+                document.getElementById("txt-itbis").innerText = "RD$ 0.00";
+                document.getElementById("txt-total").innerText = "RD$ 0.00";
+                return;
+            }
+
+            let sub = 0;
+            cont.innerHTML = carrito.map((item, idx) => {
+                const precio = modeloActual === "B2B" ? item.precioB2B : item.precioB2C;
+                const totalItem = precio * item.cantidad;
+                sub += totalItem;
+                return `
+                    <div class="flex items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <div class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-2xl shrink-0">
+                            ${item.imagen || "📦"}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <span class="font-bold text-slate-800 block truncate">${item.nombre}</span>
+                            <span class="text-[11px] text-slate-500 block">${item.cantidad} x ${formatoRD(precio)}</span>
+                            <div class="inline-flex items-center border border-slate-300 rounded-md bg-white mt-1">
+                                <button type="button" onclick="cambiarCantidadItem(${idx}, -1)" class="px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-100">−</button>
+                                <span class="px-2 text-[11px] font-bold">${item.cantidad}</span>
+                                <button type="button" onclick="cambiarCantidadItem(${idx}, 1)" class="px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-100">+</button>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-extrabold text-slate-900">${formatoRD(totalItem)}</div>
+                            <button type="button" onclick="carrito.splice(${idx}, 1); renderCarrito();" class="text-red-500 hover:text-red-700 font-bold text-xs mt-1">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const itbis = sub * 0.18;
+            document.getElementById("txt-subtotal").innerText = formatoRD(sub);
+            document.getElementById("txt-itbis").innerText = formatoRD(itbis);
+            document.getElementById("txt-total").innerText = formatoRD(sub + itbis);
+        }
+
+        function marcarUsuarioListo(usuario) {
+            const badge = document.getElementById("badge-2fa");
+            badge.innerText = `Usuario: ${usuario} ✓`;
+            badge.className = "text-emerald-600 font-bold";
+            const nombreInput = document.getElementById("cliente-nombre");
+            if (nombreInput && !nombreInput.value.trim()) {
+                nombreInput.value = usuario;
+            }
+        }
+
+        async function accesoDirectoUsuario() {
+            const usuario = document.getElementById("correo-2fa").value.trim();
+            if (!usuario) return alert("Ingresa tu usuario o correo.");
+            const res = await fetch("/api/auth/acceso-usuario", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario })
+            });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error);
+            document.getElementById("box-verificar-otp").classList.add("hidden");
+            marcarUsuarioListo(data.usuario || usuario);
+        }
+
+        async function enviar2FA() {
+            const correo = document.getElementById("correo-2fa").value.trim();
+            if (!correo) return alert("Ingresa un usuario o correo.");
+            const res = await fetch("/api/auth/solicitar-2fa", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ correo })
+            });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error);
+            if (data.codigo_demo) {
+                document.getElementById("box-verificar-otp").classList.remove("hidden");
+                document.getElementById("msg-otp-demo").innerText = `Código OTP generado (Demo): ${data.codigo_demo}`;
+            } else {
+                marcarUsuarioListo(data.usuario || correo);
+            }
+        }
+
+        async function confirmar2FA() {
+            const codigo = document.getElementById("input-otp").value.trim();
+            const usuario = document.getElementById("correo-2fa").value.trim();
+            const res = await fetch("/api/auth/verificar-2fa", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ codigo, usuario })
+            });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error);
+            marcarUsuarioListo(data.usuario || usuario || "Verificado");
+        }
+
+        async function finalizarCompra() {
+            const usuarioInput = document.getElementById("correo-2fa").value.trim();
+            if (usuarioInput) {
+                await fetch("/api/auth/acceso-usuario", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ usuario: usuarioInput })
+                });
+                marcarUsuarioListo(usuarioInput);
+            }
+
+            const payload = {
+                modelo: modeloActual,
+                usuario: usuarioInput,
+                items: carrito,
+                nombre: document.getElementById("cliente-nombre").value,
+                rnc: document.getElementById("cliente-rnc").value,
+                direccion: document.getElementById("cliente-direccion").value,
+                metodo_pago: document.getElementById("metodo-pago").value,
+                acepta_privacidad: document.getElementById("acepta-privacidad").checked
+            };
+            const res = await fetch("/api/checkout", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error);
+
+            const ord = data.orden;
+            ordenActualId = ord.id;
+            document.getElementById("panel-orden-generada").classList.remove("hidden");
+            document.getElementById("ord-id").innerText = ord.id;
+            document.getElementById("ord-ncf").innerText = ord.ncf;
+            document.getElementById("ord-cod-seg").innerText = ord.codigo_seguridad;
+            document.getElementById("ord-estado-entrega").innerText = ord.estado_entrega;
+            document.getElementById("visor-ecf").innerText = ord.xml_ecf;
+            document.getElementById("visor-ubl").innerText = ord.xml_ubl;
+            document.getElementById("btn-descargar-ecf").href = `/api/descargar/ecf/${ord.id}`;
+            document.getElementById("btn-descargar-ubl").href = `/api/descargar/ubl/${ord.id}`;
+            document.getElementById("panel-orden-generada").scrollIntoView({ behavior: "smooth" });
+        }
+
+        async function avanzarEntrega() {
+            if (!ordenActualId) return;
+            const res = await fetch(`/api/orden/${ordenActualId}/estado`, { method: "POST" });
+            const data = await res.json();
+            if (data.ok) document.getElementById("ord-estado-entrega").innerText = data.estado;
+        }
+
+        async function publicarC2C() {
+            const payload = {
+                tipo: document.getElementById("c2c-tipo").value,
+                vendedor: document.getElementById("c2c-vendedor").value,
+                producto: document.getElementById("c2c-producto").value,
+                precio: document.getElementById("c2c-precio").value
+            };
+            const res = await fetch("/api/c2c-c2b", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.ok) {
+                document.getElementById("lista-c2c").innerHTML = data.lista.map(r =>
+                    `<div class="p-3 border rounded bg-amber-50 flex justify-between">
+                        <span><strong>[${r.tipo}]</strong> ${r.producto} — Vendedor: ${r.vendedor}</span>
+                        <span class="font-bold">${formatoRD(r.precio)} (${r.estado})</span>
+                    </div>`
+                ).join("");
+            }
+        }
+    </script>
+</body>
+</html>
