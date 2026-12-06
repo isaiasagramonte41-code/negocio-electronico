@@ -8,17 +8,17 @@
     <style>
         .login-bg {
             background:
-                radial-gradient(circle at 50% 15%, rgba(14, 165, 233, 0.35), transparent 50%),
-                radial-gradient(circle at 15% 80%, rgba(245, 158, 11, 0.16), transparent 45%),
-                linear-gradient(180deg, #030b1c 0%, #071936 55%, #040d21 100%);
+                radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.28), transparent 48%),
+                radial-gradient(circle at 85% 75%, rgba(245, 158, 11, 0.16), transparent 45%),
+                linear-gradient(135deg, #030b1c 0%, #071936 55%, #040d21 100%);
         }
         .login-card {
-            background: rgba(8, 23, 52, 0.88);
+            background: rgba(8, 23, 52, 0.90);
             border: 1px solid rgba(56, 189, 248, 0.35);
-            box-shadow: 0 0 32px rgba(2, 132, 199, 0.25);
+            box-shadow: 0 12px 36px rgba(2, 132, 199, 0.22);
         }
         .login-input {
-            background: rgba(15, 36, 74, 0.85);
+            background: rgba(15, 36, 74, 0.88);
             border: 1px solid rgba(56, 189, 248, 0.35);
             color: #f8fafc;
         }
@@ -36,135 +36,198 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
 
-    <!-- PANTALLA INICIAL: INICIO DE SESIÓN (ESTILO PROTOTIPO) -->
-    <section id="pantalla-login" class="login-bg min-h-screen flex items-center justify-center px-4 py-8 text-white">
-        <div class="w-full max-w-sm login-card rounded-3xl p-6 space-y-4">
-            <!-- Insignia superior TechStore RD -->
-            <div class="flex flex-col items-center text-center">
-                <div class="w-20 h-20 rounded-full border-2 border-amber-400 bg-gradient-to-br from-sky-500 via-blue-800 to-slate-950 flex flex-col items-center justify-center shadow-lg">
-                    <span class="text-xl font-black tracking-tight text-amber-300">TS</span>
-                    <span class="text-[9px] font-bold tracking-wider text-sky-200">TECHSTORE RD</span>
+    <!-- PANTALLA INICIAL: DISEÑO HORIZONTAL TIPO LAPTOP -->
+    <section id="pantalla-login" class="login-bg min-h-screen flex items-center justify-center px-6 py-8 text-white">
+        <div class="w-full max-w-5xl login-card rounded-3xl p-6 lg:p-10 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+
+            <!-- Columna izquierda (Laptop): Marca y resumen del sistema -->
+            <div class="space-y-5">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-sky-500 via-blue-800 to-slate-950 flex flex-col items-center justify-center shadow-lg shrink-0">
+                        <span class="text-xl font-black tracking-tight text-amber-300">TS</span>
+                        <span class="text-[8px] font-bold tracking-wider text-sky-200">TECHSTORE RD</span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] uppercase tracking-wider font-bold text-amber-300">Plataforma Multimodelo</span>
+                        <h1 class="text-2xl lg:text-3xl font-extrabold tracking-tight">
+                            TechStore <span class="text-amber-400">RD</span>
+                        </h1>
+                        <p class="text-xs lg:text-sm text-sky-200/85">Comercio electrónico B2C · B2B · C2C / C2B con facturación e-CF y UBL 2.1</p>
+                    </div>
                 </div>
-                <h1 class="text-2xl font-extrabold mt-3 tracking-tight">
-                    Inicio de <span class="text-amber-400">sesión</span>
-                </h1>
-                <p id="subtitulo-auth" class="text-xs text-sky-200/80 mt-0.5">Accede a tu cuenta</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-sky-400/20">
+                        <div class="font-bold text-amber-300">🚚 Entrega Rápida</div>
+                        <p class="text-sky-100/80 mt-1">Su pedido llegará en 4 a 6 días como máximo.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-sky-400/20">
+                        <div class="font-bold text-amber-300">🧾 Fiscal y Estándar</div>
+                        <p class="text-sky-100/80 mt-1">ITBIS 18%, comprobantes e-CF firmados y exportación UBL 2.1.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-sky-400/20">
+                        <div class="font-bold text-amber-300">💳 Múltiples Pagos</div>
+                        <p class="text-sky-100/80 mt-1">PayPal, Banreservas, Popular, BHD, Tarjetas, ACH, Apple/Google Pay y Efectivo.</p>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-sky-400/20">
+                        <div class="font-bold text-amber-300">✉️ Bienvenida al Correo</div>
+                        <p class="text-sky-100/80 mt-1">Confirmación inmediata y tiempo estimado para entrar al registrar tu cuenta.</p>
+                    </div>
+                </div>
             </div>
 
-            <!-- Campo Usuario -->
-            <div>
-                <label for="login-usuario" class="block text-xs font-semibold text-sky-100 mb-1">👤 Usuario o correo</label>
-                <input type="text" id="login-usuario" placeholder="Escribe tu usuario o correo"
-                       class="login-input w-full text-sm rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
-            </div>
-
-            <!-- Campo Contraseña con botón mostrar/ocultar -->
-            <div>
-                <label for="login-password" class="block text-xs font-semibold text-sky-100 mb-1">🔒 Contraseña</label>
-                <div class="relative">
-                    <input type="password" id="login-password" placeholder="Escribe tu contraseña"
-                           class="login-input w-full text-sm rounded-xl pl-3.5 pr-10 py-2.5 outline-none focus:border-amber-400">
-                    <button type="button" onclick="toggleVerPassword()" aria-label="Mostrar u ocultar contraseña"
-                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sky-200 hover:text-amber-300 text-sm px-1">
-                        👁
+            <!-- Columna derecha (Laptop): Formulario de Acceso / Registro -->
+            <div class="bg-slate-950/65 border border-sky-400/25 rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold">
+                            Inicio de <span class="text-amber-400">sesión</span>
+                        </h2>
+                        <p id="subtitulo-auth" class="text-xs text-sky-200/80">Accede o regístrate con tu cuenta</p>
+                    </div>
+                    <button type="button" onclick="alternarModoRegistro()"
+                            class="text-xs font-bold text-amber-300 hover:underline">
+                        <span id="texto-modo-link">¿No tienes cuenta? Regístrate</span>
                     </button>
                 </div>
+
+                <!-- Usuario o correo -->
+                <div>
+                    <label for="login-usuario" class="block text-xs font-semibold text-sky-100 mb-1">👤 Usuario o correo</label>
+                    <input type="text" id="login-usuario" placeholder="Escribe tu usuario o correo"
+                           class="login-input w-full text-sm rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
+                </div>
+
+                <!-- Contraseña -->
+                <div>
+                    <label for="login-password" class="block text-xs font-semibold text-sky-100 mb-1">🔒 Contraseña</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" placeholder="Escribe tu contraseña"
+                               class="login-input w-full text-sm rounded-xl pl-3.5 pr-10 py-2.5 outline-none focus:border-amber-400">
+                        <button type="button" onclick="toggleVerPassword()" aria-label="Mostrar u ocultar contraseña"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sky-200 hover:text-amber-300 text-sm px-1">
+                            👁
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Botones principales en fila para vista de laptop -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" id="btn-login-principal" onclick="entrarAlSistema()"
+                            class="btn-gold py-2.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                        <span>➜</span>
+                        <span id="texto-btn-principal">Ingresar</span>
+                    </button>
+                    <button type="button" onclick="togglePanelRecuperar()"
+                            class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/25 text-xs font-bold text-sky-100 transition">
+                        ¿Olvidaste tu contraseña?
+                    </button>
+                </div>
+
+                <!-- Panel para cambiar contraseña -->
+                <div id="panel-cambiar-clave" class="hidden p-3.5 rounded-xl bg-slate-900/95 border border-amber-400/40 space-y-2 text-xs">
+                    <div class="font-bold text-amber-300">Cambiar contraseña</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" onclick="solicitarCodigoClave()"
+                                class="py-1.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">
+                            Generar código
+                        </button>
+                        <input type="text" id="codigo-cambio-input" placeholder="Código"
+                               class="login-input text-xs rounded-lg px-3 py-1.5 outline-none mb-0">
+                    </div>
+                    <p id="codigo-cambio-info" class="hidden font-mono text-[11px] bg-amber-950/70 text-amber-200 p-1.5 rounded border border-amber-500/40"></p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="password" id="nueva-clave-input" placeholder="Nueva contraseña"
+                               class="login-input text-xs rounded-lg px-3 py-1.5 outline-none">
+                        <button type="button" onclick="guardarNuevaClave()"
+                                class="py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                            Actualizar clave
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Registro con cuenta de red / cuenta abierta en dispositivo -->
+                <div class="pt-2 border-t border-sky-400/20 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-sky-200/80">Registrarse con tu cuenta o la abierta en el dispositivo:</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="abrirRegistroRed('Google')" aria-label="Google" title="Registrarse con Google"
+                                    class="w-10 h-10 rounded-xl bg-slate-900 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center transition">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.24 21.3 7.31 24 12 24z"/>
+                                    <path fill="#FBBC05" d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.26A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.26 5.39l4.02-3.1z"/>
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.24 2.7 1.26 6.61l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="abrirRegistroRed('Facebook')" aria-label="Facebook" title="Registrarse con Facebook"
+                                    class="w-10 h-10 rounded-xl bg-slate-900 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-[#38bdf8] transition">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="abrirRegistroRed('X')" aria-label="X" title="Registrarse con X"
+                                    class="w-10 h-10 rounded-xl bg-slate-900 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-white font-black text-base transition">
+                                𝕏
+                            </button>
+                            <button type="button" onclick="abrirRegistroRed('Telegram')" aria-label="Telegram" title="Registrarse con Telegram"
+                                    class="w-10 h-10 rounded-xl bg-slate-900 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-sky-400 transition">
+                                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M21.94 3.31a1.5 1.5 0 0 0-1.62-.24L2.6 10.22a1.5 1.5 0 0 0 .12 2.83l4.18 1.32 1.6 5.14a1.5 1.5 0 0 0 2.57.58l2.36-2.42 4.54 3.34a1.5 1.5 0 0 0 2.38-.9l2.22-14.4a1.5 1.5 0 0 0-.53-1.5zm-3.1 3.78-8.76 7.92-.34 3.55-1.15-3.69 10.25-7.78z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Caja de registro con cuenta de red o cuenta abierta del dispositivo -->
+                    <div id="caja-registro-red" class="hidden p-3 rounded-xl bg-slate-900/95 border border-sky-400/40 space-y-2 text-xs">
+                        <div class="font-bold text-amber-300" id="titulo-registro-red">Registrarse con cuenta</div>
+                        <p class="text-[11px] text-sky-200/80">Confirma tu correo o usa la cuenta abierta en tu dispositivo para registrarte y recibir la bienvenida:</p>
+                        <input type="text" id="correo-cuenta-dispositivo" placeholder="Correo de tu cuenta abierta en el dispositivo"
+                               class="login-input w-full text-xs rounded-lg px-3 py-2 outline-none">
+                        <div class="flex gap-2">
+                            <button type="button" onclick="completarRegistroConCuenta()"
+                                    class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                                Registrar y entrar
+                            </button>
+                            <button type="button" onclick="document.getElementById('caja-registro-red').classList.add('hidden')"
+                                    class="py-2 px-3 rounded-lg bg-slate-800 text-sky-200 font-semibold">
+                                Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="login-error" class="text-xs text-rose-300 font-semibold min-h-[16px]"></p>
             </div>
-
-            <!-- Botón principal Ingresar / Registrarse -->
-            <button type="button" id="btn-login-principal" onclick="entrarAlSistema()"
-                    class="btn-gold w-full py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition">
-                <span>➜</span>
-                <span id="texto-btn-principal">Ingresar</span>
-            </button>
-
-            <!-- ¿Olvidaste tu contraseña? -->
-            <button type="button" onclick="togglePanelRecuperar()"
-                    class="w-full py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/25 text-xs font-bold text-sky-100 transition">
-                ¿Olvidaste tu contraseña?
-            </button>
-
-            <!-- Panel para cambiar contraseña -->
-            <div id="panel-cambiar-clave" class="hidden p-3 rounded-xl bg-slate-950/80 border border-amber-400/40 space-y-2 text-xs">
-                <div class="font-bold text-amber-300">Cambiar contraseña</div>
-                <button type="button" onclick="solicitarCodigoClave()"
-                        class="w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">
-                    Generar código
-                </button>
-                <p id="codigo-cambio-info" class="hidden font-mono text-[11px] bg-amber-950/70 text-amber-200 p-1.5 rounded border border-amber-500/40"></p>
-                <input type="text" id="codigo-cambio-input" placeholder="Código de verificación"
-                       class="login-input w-full text-xs rounded-lg px-3 py-2 outline-none">
-                <input type="password" id="nueva-clave-input" placeholder="Nueva contraseña"
-                       class="login-input w-full text-xs rounded-lg px-3 py-2 outline-none">
-                <button type="button" onclick="guardarNuevaClave()"
-                        class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
-                    Actualizar contraseña
-                </button>
-            </div>
-
-            <!-- ¿No tienes cuenta? Regístrate -->
-            <div class="text-center text-xs text-sky-100/90 pt-1">
-                <span>¿No tienes cuenta? </span>
-                <button type="button" onclick="alternarModoRegistro()" class="font-extrabold text-amber-300 hover:underline">
-                    Regístrate
-                </button>
-            </div>
-
-            <!-- 4 Íconos de apps (Google, Facebook, X, Telegram) sin texto -->
-            <div class="flex items-center justify-center gap-3 pt-1">
-                <button type="button" onclick="entrarConRed('Google')" aria-label="Google" title="Google"
-                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center transition">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z"/>
-                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.24 21.3 7.31 24 12 24z"/>
-                        <path fill="#FBBC05" d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.26A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.26 5.39l4.02-3.1z"/>
-                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.24 2.7 1.26 6.61l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/>
-                    </svg>
-                </button>
-                <button type="button" onclick="entrarConRed('Facebook')" aria-label="Facebook" title="Facebook"
-                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-[#38bdf8] transition">
-                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
-                    </svg>
-                </button>
-                <button type="button" onclick="entrarConRed('X')" aria-label="X" title="X"
-                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-white font-black text-base transition">
-                    𝕏
-                </button>
-                <button type="button" onclick="entrarConRed('Telegram')" aria-label="Telegram" title="Telegram"
-                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-sky-400 transition">
-                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M21.94 3.31a1.5 1.5 0 0 0-1.62-.24L2.6 10.22a1.5 1.5 0 0 0 .12 2.83l4.18 1.32 1.6 5.14a1.5 1.5 0 0 0 2.57.58l2.36-2.42 4.54 3.34a1.5 1.5 0 0 0 2.38-.9l2.22-14.4a1.5 1.5 0 0 0-.53-1.5zm-3.1 3.78-8.76 7.92-.34 3.55-1.15-3.69 10.25-7.78z"/>
-                    </svg>
-                </button>
-            </div>
-
-            <p id="login-error" class="text-center text-xs text-rose-300 font-semibold min-h-[16px]"></p>
         </div>
     </section>
 
-    <!-- SISTEMA COMPLETO TECHSTORE RD (SE MUESTRA AL ENTRAR) -->
+    <!-- SISTEMA COMPLETO TECHSTORE RD -->
     <div id="sistema-principal" class="hidden">
         <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
             <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
-                <div>
+                <button type="button" onclick="irAlInicioDelSistema()" class="text-left">
                     <h2 class="text-xl font-bold tracking-tight flex items-center gap-2">
                         ⚡ TechStore RD <span class="text-xs bg-emerald-600 px-2 py-0.5 rounded-full">e-CF + UBL 2.1</span>
                     </h2>
-                    <p class="text-xs text-slate-400">Comercio Electrónico B2C · B2B · C2C / C2B</p>
-                </div>
+                    <p class="text-xs text-slate-400">Inicio del Sistema · B2C · B2B · C2C / C2B</p>
+                </button>
 
                 <div class="flex flex-wrap items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700">
-                    <span class="text-xs text-slate-300 px-2 font-semibold">Modelo:</span>
-                    <button type="button" onclick="cambiarModelo('B2C')" id="btn-B2C" class="px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">B2C (Consumidor)</button>
-                    <button type="button" onclick="cambiarModelo('B2B')" id="btn-B2B" class="px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700">B2B (Empresa)</button>
+                    <button type="button" onclick="irAlInicioDelSistema()" class="px-3 py-1 rounded text-xs font-bold text-sky-300 hover:bg-slate-700">🏠 Inicio</button>
+                    <button type="button" onclick="cambiarModelo('B2C')" id="btn-B2C" class="px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">B2C</button>
+                    <button type="button" onclick="cambiarModelo('B2B')" id="btn-B2B" class="px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700">B2B</button>
                     <button type="button" onclick="mostrarSeccion('c2c')" class="px-3 py-1 rounded text-xs font-bold text-amber-300 hover:bg-slate-700">C2C / C2B</button>
-                    <button type="button" onclick="cerrarSesionApp()" class="px-3 py-1 rounded text-xs font-bold bg-rose-700 text-white hover:bg-rose-600">Salir</button>
+                    <!-- Botón de Perfil: va al inicio del sistema -->
+                    <button type="button" onclick="irAlInicioDelSistema()" class="px-3 py-1 rounded text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-600">
+                        👤 Perfil (<span id="perfil-header-nombre">Usuario</span>)
+                    </button>
                 </div>
             </div>
         </header>
 
-        <main class="max-w-7xl mx-auto px-4 py-8">
+        <main id="inicio-sistema" class="max-w-7xl mx-auto px-4 py-8">
             <!-- Bienvenida directa al abrir su cuenta -->
             <div id="banner-bienvenida-cuenta" class="mb-4 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap justify-between items-center gap-2">
                 <div class="text-xs sm:text-sm font-bold" id="texto-bienvenida-cuenta">¡Bienvenido a TechStore RD!</div>
@@ -177,9 +240,9 @@
                     <h3 class="font-bold text-blue-900 text-sm" id="titulo-modelo">Modo Activo: B2C (Business-to-Consumer)</h3>
                     <p class="text-xs text-blue-700" id="desc-modelo">Compra unitaria al detalle. Emite Comprobante Fiscal Electrónico de Consumo (e-CF Tipo E32).</p>
                 </div>
-                <div class="text-xs font-mono bg-white px-3 py-1.5 rounded border border-blue-200 text-slate-700">
-                    Cuenta: <span id="badge-usuario-activo" class="text-emerald-700 font-bold">Activa</span>
-                </div>
+                <button type="button" onclick="irAlInicioDelSistema()" class="text-xs font-mono bg-white px-3 py-1.5 rounded border border-blue-200 text-slate-700 hover:bg-blue-100">
+                    Perfil activo: <span id="badge-usuario-activo" class="text-emerald-700 font-bold">Activa</span>
+                </button>
             </div>
 
             <!-- SECCIÓN TIENDA -->
@@ -324,7 +387,7 @@
             <div id="seccion-c2c" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
                 <div class="flex justify-between items-center">
                     <h3 class="text-lg font-bold">Módulo C2C (Entre Usuarios) y C2B (Usuario vende a TechStore RD)</h3>
-                    <button type="button" onclick="mostrarSeccion('tienda')" class="text-xs text-blue-600 font-bold">← Volver a la tienda</button>
+                    <button type="button" onclick="irAlInicioDelSistema()" class="text-xs text-blue-600 font-bold">← Volver al inicio del sistema</button>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <select id="c2c-tipo" class="border rounded-lg p-2 text-xs">
@@ -346,6 +409,7 @@
     <script>
         let modeloActual = "B2C";
         let modoRegistro = false;
+        let redSeleccionada = "Google";
         let carrito = [];
         let ordenActualId = null;
 
@@ -364,16 +428,54 @@
         function alternarModoRegistro() {
             modoRegistro = !modoRegistro;
             document.getElementById("subtitulo-auth").innerText = modoRegistro
-                ? "Crea tu cuenta en TechStore RD"
-                : "Accede a tu cuenta";
+                ? "Crea tu cuenta nueva en TechStore RD"
+                : "Accede o regístrate con tu cuenta";
             document.getElementById("texto-btn-principal").innerText = modoRegistro
                 ? "Registrarse"
                 : "Ingresar";
+            document.getElementById("texto-modo-link").innerText = modoRegistro
+                ? "¿Ya tienes cuenta? Inicia sesión"
+                : "¿No tienes cuenta? Regístrate";
             document.getElementById("login-error").innerText = "";
         }
 
         function togglePanelRecuperar() {
             document.getElementById("panel-cambiar-clave").classList.toggle("hidden");
+        }
+
+        function abrirRegistroRed(proveedor) {
+            redSeleccionada = proveedor;
+            const caja = document.getElementById("caja-registro-red");
+            caja.classList.remove("hidden");
+            document.getElementById("titulo-registro-red").innerText = `Registrarse con ${proveedor}`;
+            const actual = document.getElementById("login-usuario").value.trim();
+            const campoRed = document.getElementById("correo-cuenta-dispositivo");
+            if (actual) {
+                campoRed.value = actual;
+            }
+            campoRed.focus();
+        }
+
+        async function completarRegistroConCuenta() {
+            const inputRed = document.getElementById("correo-cuenta-dispositivo").value.trim();
+            const inputLogin = document.getElementById("login-usuario").value.trim();
+            const cuentaFinal = inputRed || inputLogin || `cuenta_${redSeleccionada.toLowerCase()}`;
+
+            const res = await fetch("/api/auth/registro-bienvenida", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario: cuentaFinal })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                document.getElementById("login-error").innerText = data.error;
+                return;
+            }
+            document.getElementById("caja-registro-red").classList.add("hidden");
+            abrirSistemaConBienvenida(
+                `${redSeleccionada}: ${data.usuario || cuentaFinal}`,
+                data.bienvenida || `¡Bienvenido a TechStore RD! Registro completado con ${redSeleccionada} (${cuentaFinal}).`
+            );
         }
 
         async function solicitarCodigoClave() {
@@ -442,7 +544,7 @@
                 return;
             }
 
-            const resDirecto = await fetch("/api/auth/acceso-usuario", {
+            const resDirecto = await fetch("/api/auth/registro-bienvenida", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ usuario })
@@ -452,25 +554,9 @@
                 errEl.innerText = dataDirecto.error;
                 return;
             }
-            const saludoDirecto = dataDirecto.tiempo_acceso
-                ? `¡Bienvenido a TechStore RD, ${dataDirecto.usuario}! Tiempo estimado para entrar: ${dataDirecto.tiempo_acceso}.`
-                : `¡Bienvenido a TechStore RD, ${dataDirecto.usuario}!`;
-            abrirSistemaConBienvenida(dataDirecto.usuario || usuario, saludoDirecto);
-        }
-
-        async function entrarConRed(proveedor) {
-            const escrito = document.getElementById("login-usuario").value.trim();
-            const usuario = escrito || `usuario_${proveedor.toLowerCase()}`;
-            const res = await fetch("/api/auth/acceso-usuario", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ usuario })
-            });
-            const data = await res.json();
-            if (!data.ok) return;
             abrirSistemaConBienvenida(
-                `${proveedor} · ${usuario}`,
-                `¡Bienvenido a TechStore RD! Cuenta conectada mediante ${proveedor} (${usuario}).`
+                dataDirecto.usuario || usuario,
+                dataDirecto.bienvenida || `¡Bienvenido a TechStore RD, ${dataDirecto.usuario}!`
             );
         }
 
@@ -478,19 +564,20 @@
             document.getElementById("pantalla-login").classList.add("hidden");
             document.getElementById("sistema-principal").classList.remove("hidden");
             document.getElementById("badge-usuario-activo").innerText = etiquetaUsuario;
+            document.getElementById("perfil-header-nombre").innerText = etiquetaUsuario;
             document.getElementById("texto-bienvenida-cuenta").innerText = mensajeBienvenida;
             const nombreCampo = document.getElementById("cliente-nombre");
             if (nombreCampo && !nombreCampo.value.trim()) {
                 nombreCampo.value = etiquetaUsuario;
             }
-            mostrarSeccion("tienda");
+            irAlInicioDelSistema();
         }
 
-        function cerrarSesionApp() {
-            document.getElementById("sistema-principal").classList.add("hidden");
-            document.getElementById("pantalla-login").classList.remove("hidden");
-            document.getElementById("login-password").value = "";
-            document.getElementById("login-error").innerText = "";
+        function irAlInicioDelSistema() {
+            document.getElementById("pantalla-login").classList.add("hidden");
+            document.getElementById("sistema-principal").classList.remove("hidden");
+            mostrarSeccion("tienda");
+            document.getElementById("inicio-sistema").scrollIntoView({ behavior: "smooth" });
         }
 
         function mostrarSeccion(sec) {
@@ -603,7 +690,7 @@
         }
 
         async function finalizarCompra() {
-            const usuarioInput = document.getElementById("login-usuario").value.trim();
+            const usuarioInput = document.getElementById("login-usuario").value.trim() || document.getElementById("correo-cuenta-dispositivo").value.trim();
             const payload = {
                 modelo: modeloActual,
                 usuario: usuarioInput,
