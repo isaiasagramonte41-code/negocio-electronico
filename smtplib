@@ -1,0 +1,39 @@
+import os
+import smtplib
+from email.message import EmailMessage
+
+
+def enviar_bienvenida_registro(destinatario: str, nombre_o_usuario: str, tiempo_acceso: str) -> None:
+    remitente = os.environ["MAIL_USERNAME"]
+    password = os.environ["MAIL_PASSWORD"]
+
+    msg = EmailMessage()
+    msg["Subject"] = "¡Bienvenido! Tu registro se ha completado"
+    msg["From"] = remitente
+    msg["To"] = destinatario
+
+    texto_plano = (
+        f"Hola {nombre_o_usuario},\n\n"
+        "¡Bienvenido a la plataforma! Tu registro con este correo se completó correctamente.\n\n"
+        f"Tiempo estimado para entrar: {tiempo_acceso}.\n\n"
+        "Si no solicitaste este registro, puedes ignorar este mensaje."
+    )
+    msg.set_content(texto_plano)
+
+    msg.add_alternative(
+        f"""
+        <html>
+          <body>
+            <h2>¡Bienvenido a la plataforma!</h2>
+            <p>Hola <strong>{nombre_o_usuario}</strong>, tu registro con este correo se completó correctamente.</p>
+            <p><strong>Tiempo estimado para entrar:</strong> {tiempo_acceso}</p>
+            <p>Si no realizaste este registro, ignora este correo.</p>
+          </body>
+        </html>
+        """,
+        subtype="html",
+    )
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+        smtp.login(remitente, password)
+        smtp.send_message(msg)
