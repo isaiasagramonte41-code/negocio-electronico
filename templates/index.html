@@ -265,7 +265,7 @@
         </div>
     </div>
 
-    <!-- MODAL: SELECCIONAR CUENTA O INGRESAR CORREO/CONTRASEÑA (GOOGLE / REDES) -->
+    <!-- MODAL: INGRESAR CON CUENTA PROPIA (GOOGLE / REDES) -->
     <div id="modal-social" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
         <div class="w-full max-w-md rounded-3xl bg-[#071836] border border-sky-400/40 shadow-2xl p-6 text-white space-y-4">
             <div class="flex items-center justify-between">
@@ -273,26 +273,19 @@
                 <button type="button" onclick="cerrarModalSocial()" class="text-sky-200 hover:text-white text-sm font-bold">✕</button>
             </div>
 
-            <div class="space-y-2 text-xs">
-                <span class="block text-sky-200/80">Cuenta abierta en este dispositivo (selección rápida):</span>
-                <button type="button" onclick="seleccionarCuentaDispositivo('isaiasagramonte41@gmail.com')"
-                        class="w-full text-left p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/30 flex items-center justify-between">
-                    <span class="font-bold text-white">isaiasagramonte41@gmail.com</span>
-                    <span class="text-[11px] text-emerald-300 font-semibold">Usar cuenta</span>
-                </button>
-            </div>
-
-            <div class="border-t border-sky-400/20 pt-3 space-y-2.5 text-xs">
-                <span class="block text-sky-200/80">O ingresa tu correo y contraseña:</span>
-                <input type="email" id="social-correo" placeholder="correo@ejemplo.com"
-                       class="dark-input w-full text-sm rounded-xl px-3.5 py-2 outline-none focus:border-amber-400">
-                <input type="password" id="social-pass" placeholder="Contraseña"
-                       class="dark-input w-full text-sm rounded-xl px-3.5 py-2 outline-none focus:border-amber-400">
-                <button type="button" onclick="confirmarCuentaSocial()"
+            <form onsubmit="event.preventDefault(); confirmarCuentaSocial();" class="space-y-3 text-xs">
+                <span class="block text-sky-200/80">Ingresa el correo y contraseña de tu propia cuenta o selecciona la sugerida por tu navegador:</span>
+                <input type="email" id="social-correo" name="email" autocomplete="email" required
+                       placeholder="tu-correo@ejemplo.com"
+                       class="dark-input w-full text-sm rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
+                <input type="password" id="social-pass" name="password" autocomplete="current-password" required
+                       placeholder="Tu contraseña"
+                       class="dark-input w-full text-sm rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
+                <button type="submit"
                         class="btn-gold w-full py-2.5 rounded-xl font-extrabold text-sm transition">
                     Continuar y entrar
                 </button>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -390,7 +383,7 @@
             <!-- SECCIÓN TIENDA: CATEGORÍAS + CATÁLOGO + CARRITO -->
             <div id="seccion-tienda" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-                <!-- Columna izquierda: Categorías -->
+                <!-- Columna izquierda: Categorías con artículos por nombre -->
                 <aside class="lg:col-span-3 bg-slate-950/90 text-white rounded-2xl border border-sky-500/25 p-4 h-fit space-y-2">
                     <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300 px-2 pb-2 border-b border-slate-800">
                         Todas las categorías
@@ -411,11 +404,28 @@
                             ("Electrónica en General", "📡")
                         ] %}
                         {% for cat_nombre, cat_icono in categorias_lista %}
-                        <button type="button" data-cat="{{ cat_nombre }}" onclick="seleccionarCategoria(this.dataset.cat)"
-                                class="cat-btn w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 flex items-center justify-between font-medium transition">
-                            <span>{{ cat_icono }} {{ cat_nombre }}</span>
-                            <span class="text-slate-500">›</span>
-                        </button>
+                        <div class="cat-bloque">
+                            <button type="button" data-cat="{{ cat_nombre }}" onclick="seleccionarCategoria(this.dataset.cat)"
+                                    class="cat-btn w-full text-left px-3 py-2 rounded-xl hover:bg-slate-800 flex items-center justify-between font-medium transition">
+                                <span>{{ cat_icono }} {{ cat_nombre }}</span>
+                                <span class="text-slate-500">›</span>
+                            </button>
+                            {% if cat_nombre != "Todas" %}
+                            <div class="cat-items hidden pl-3 pr-2 py-1 space-y-1 bg-slate-900/80 rounded-xl mt-1">
+                                {% for p in productos %}
+                                    {% if p.categoria == cat_nombre %}
+                                    <button type="button"
+                                            data-nombre-art="{{ p.nombre | e }}"
+                                            onclick="seleccionarArticuloDesdeCategoria(this.dataset.nombreArt)"
+                                            class="w-full text-left text-[11px] text-sky-200 hover:text-amber-300 py-1 px-2 rounded flex justify-between items-center gap-2">
+                                        <span class="truncate">• {{ p.nombre }}</span>
+                                        <span class="font-bold text-amber-300 shrink-0">RD$ {{ "{:,.0f}".format(p.precio_b2c) }}</span>
+                                    </button>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
                         {% endfor %}
                     </div>
                 </aside>
@@ -744,46 +754,33 @@
             document.getElementById("social-correo").value = "";
             document.getElementById("social-pass").value = "";
             document.getElementById("modal-social").classList.remove("hidden");
+            document.getElementById("social-correo").focus();
         }
 
         function cerrarModalSocial() {
             document.getElementById("modal-social").classList.add("hidden");
         }
 
-        async function seleccionarCuentaDispositivo(correoCuenta) {
-            cerrarModalSocial();
-            const res = await fetch("/api/auth/registro-bienvenida", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ usuario: correoCuenta })
-            });
-            const data = await res.json();
-            if (data.ok) {
-                entrarAlSistemaPrincipal(
-                    correoCuenta,
-                    data.bienvenida || `¡Bienvenido a TechStore RD, ${correoCuenta}!`
-                );
-            }
-        }
-
         async function confirmarCuentaSocial() {
             const correo = document.getElementById("social-correo").value.trim();
             const pass = document.getElementById("social-pass").value.trim();
-            const cuenta = correo || `cuenta_${redSocialActual.toLowerCase()}`;
-            cerrarModalSocial();
+            if (!correo || !pass) return;
 
+            cerrarModalSocial();
             const res = await fetch("/api/auth/registro-bienvenida", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ usuario: cuenta, password: pass })
+                body: JSON.stringify({ usuario: correo, password: pass })
             });
             const data = await res.json();
-            if (data.ok) {
-                entrarAlSistemaPrincipal(
-                    cuenta,
-                    data.bienvenida || `¡Bienvenido a TechStore RD! Conectado con ${redSocialActual} (${cuenta}).`
-                );
+            if (!data.ok) {
+                document.getElementById("auth-error").innerText = data.error || "No se pudo iniciar sesión.";
+                return;
             }
+            entrarAlSistemaPrincipal(
+                data.usuario || correo,
+                data.bienvenida || `¡Bienvenido a TechStore RD! Conectado con ${redSocialActual} (${data.usuario || correo}).`
+            );
         }
 
         function entrarAlSistemaPrincipal(usuario, mensajeBienvenida) {
@@ -814,7 +811,36 @@
             categoriaActiva = cat;
             document.getElementById("badge-categoria-activa").innerText = cat;
             mostrarSeccion("tienda");
+
+            document.querySelectorAll(".cat-bloque").forEach(bloque => {
+                const btn = bloque.querySelector(".cat-btn");
+                const sub = bloque.querySelector(".cat-items");
+                if (!sub) return;
+                if (btn && btn.dataset.cat === cat) {
+                    sub.classList.toggle("hidden");
+                } else {
+                    sub.classList.add("hidden");
+                }
+            });
+
             filtrarCatalogo();
+        }
+
+        function seleccionarArticuloDesdeCategoria(nombreArticulo) {
+            const tarjeta = Array.from(document.querySelectorAll(".prod-card")).find(
+                t => (t.querySelector("h4")?.innerText || "") === nombreArticulo
+            );
+            if (!tarjeta) return;
+            categoriaActiva = tarjeta.dataset.categoria;
+            document.getElementById("badge-categoria-activa").innerText = categoriaActiva;
+            mostrarSeccion("tienda");
+            filtrarCatalogo();
+
+            const btnAgregar = tarjeta.querySelector("button[onclick^='agregarCarritoDesdeBoton']");
+            if (btnAgregar) {
+                agregarCarritoDesdeBoton(btnAgregar);
+            }
+            tarjeta.scrollIntoView({ behavior: "smooth", block: "center" });
         }
 
         function setTabFiltro(tab) {
