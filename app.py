@@ -1,19 +1,33 @@
 import os
-import json
+import xml.sax.saxutils as saxutils
 import uuid
 import base64
 import hashlib
 import random
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session, Response
-from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "clave-secreta-negocio-electronico-2026")
 
-# Generar par de llaves RSA en memoria para firmar digitalmente los e-CF (Requisito 7)
-PRIVATE_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+def _cargar_o_generar_clave_privada():
+    """Carga una clave RSA PEM desde entorno si existe; si no, genera una en memoria."""
+    pem_env = os.environ.get("ECF_PRIVATE_KEY_PEM", "").strip()
+    if pem_env:
+        return serialization.load_pem_private_key(pem_env.encode("utf-8"), password=None)
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+PRIVATE_KEY = _cargar_o_generar_clave_privada()
+
+
+def _esc_xml(valor) -> str:
+    """Escapa caracteres especiales para mantener XML válido."""
+    return saxutils.escape("" if valor is None else str(valor))
+
 
 # Catálogo de productos (Requisito 2: Producto o servicio)
 PRODUCTOS = [
@@ -78,21 +92,24 @@ def firmar_xml_ecf(xml_contenido: str) -> str:
     return base64.b64encode(firma_bytes).decode("utf-8")
 
 
-def generar_ecf_xml(orden: dict) -> str:
+def generar_ecf_xml(orden: dict):
     """Construye el XML de Comprobante Fiscal Electrónico (e-CF) DGII firmado."""
     tipo_ecf = "31" if orden["modelo"] == "B2B" else "32"  # E31 Crédito Fiscal / E32 Consumo
     ncf = f"E{tipo_ecf}{str(orden['secuencia']).zfill(10)}"
-    fecha_emision = orden["fecha"]
+    fecha_emision = _esc_xml(orden["fecha"])
+    metodo_pago = _esc_xml(orden["metodo_pago"])
+    rnc_comprador = _esc_xml(orden.get("rnc") or "000000000")
+    nombre_comprador = _esc_xml(orden["cliente_nombre"])
 
     items_xml = ""
     for idx, item in enumerate(orden["items"], start=1):
         items_xml += f"""
         <Item>
             <NumeroLinea>{idx}</NumeroLinea>
-            <NombreItem>{item['nombre']}</NombreItem>
-            <CantidadItem>{item['cantidad']}</CantidadItem>
-            <PrecioUnitarioItem>{item['precio']:.2f}</PrecioUnitarioItem>
-            <MontoItem>{item['subtotal']:.2f}</MontoItem>
+            <NombreItem>{_esc_xml(item['nombre'])}</NombreItem>
+            <CantidadItem>{int(item['cantidad'])}</CantidadItem>
+            <PrecioUnitarioItem>{float(item['precio']):.2f}</PrecioUnitarioItem>
+            <MontoItem>{float(item['subtotal']):.2f}</MontoItem>
         </Item>"""
 
     cuerpo_sin_firma = f"""<ECF>
@@ -102,20 +119,20 @@ def generar_ecf_xml(orden: dict) -> str:
             <TipoeCF>{tipo_ecf}</TipoeCF>
             <eNCF>{ncf}</eNCF>
             <FechaEmision>{fecha_emision}</FechaEmision>
-            <TipoPago>{orden['metodo_pago']}</TipoPago>
+            <TipoPago>{metodo_pago}</TipoPago>
         </IdDoc>
         <Emisor>
             <RNCEmisor>131998877</RNCEmisor>
             <RazonSocialEmisor>TECHSTORE RD SRL</RazonSocialEmisor>
         </Emisor>
         <Comprador>
-            <RNCComprador>{orden.get('rnc') or '000000000'}</RNCComprador>
-            <RazonSocialComprador>{orden['cliente_nombre']}</RazonSocialComprador>
+            <RNCComprador>{rnc_comprador}</RNCComprador>
+            <RazonSocialComprador>{nombre_comprador}</RazonSocialComprador>
         </Comprador>
         <Totales>
-            <MontoGravadoTotal>{orden['subtotal']:.2f}</MontoGravadoTotal>
-            <TotalITBIS>{orden['itbis']:.2f}</TotalITBIS>
-            <MontoTotal>{orden['total']:.2f}</MontoTotal>
+            <MontoGravadoTotal>{float(orden['subtotal']):.2f}</MontoGravadoTotal>
+            <TotalITBIS>{float(orden['itbis']):.2f}</TotalITBIS>
+            <MontoTotal>{float(orden['total']):.2f}</MontoTotal>
         </Totales>
     </Encabezado>
     <DetallesItems>{items_xml}
@@ -123,7 +140,7 @@ def generar_ecf_xml(orden: dict) -> str:
 </ECF>"""
 
     firma_digital = firmar_xml_ecf(cuerpo_sin_firma)
-    codigo_seguridad = hashlib.sha256(firma_digital.encode()).hexdigest()[:6].upper()
+    codigo_seguridad = hashlib.sha256(firma_digital.encode("utf-8")).hexdigest()[:6].upper()
 
     xml_completo = f"""<?xml version="1.0" encoding="UTF-8"?>
 {cuerpo_sin_firma.replace('</ECF>', '')}
@@ -146,13 +163,13 @@ def generar_ubl_xml(orden: dict) -> str:
         lineas_ubl += f"""
     <cac:InvoiceLine>
         <cbc:ID>{idx}</cbc:ID>
-        <cbc:InvoicedQuantity unitCode="NIU">{item['cantidad']}</cbc:InvoicedQuantity>
-        <cbc:LineExtensionAmount currencyID="DOP">{item['subtotal']:.2f}</cbc:LineExtensionAmount>
+        <cbc:InvoicedQuantity unitCode="NIU">{int(item['cantidad'])}</cbc:InvoicedQuantity>
+        <cbc:LineExtensionAmount currencyID="DOP">{float(item['subtotal']):.2f}</cbc:LineExtensionAmount>
         <cac:Item>
-            <cbc:Name>{item['nombre']}</cbc:Name>
+            <cbc:Name>{_esc_xml(item['nombre'])}</cbc:Name>
         </cac:Item>
         <cac:Price>
-            <cbc:PriceAmount currencyID="DOP">{item['precio']:.2f}</cbc:PriceAmount>
+            <cbc:PriceAmount currencyID="DOP">{float(item['precio']):.2f}</cbc:PriceAmount>
         </cac:Price>
     </cac:InvoiceLine>"""
 
@@ -162,8 +179,8 @@ def generar_ubl_xml(orden: dict) -> str:
          xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
     <cbc:UBLVersionID>2.1</cbc:UBLVersionID>
     <cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID>
-    <cbc:ID>{orden['id']}</cbc:ID>
-    <cbc:IssueDate>{orden['fecha'][:10]}</cbc:IssueDate>
+    <cbc:ID>{_esc_xml(orden['id'])}</cbc:ID>
+    <cbc:IssueDate>{_esc_xml(orden['fecha'][:10])}</cbc:IssueDate>
     <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
     <cbc:DocumentCurrencyCode>DOP</cbc:DocumentCurrencyCode>
     <cac:AccountingSupplierParty>
@@ -173,16 +190,16 @@ def generar_ubl_xml(orden: dict) -> str:
     </cac:AccountingSupplierParty>
     <cac:AccountingCustomerParty>
         <cac:Party>
-            <cac:PartyName><cbc:Name>{orden['cliente_nombre']}</cbc:Name></cac:PartyName>
+            <cac:PartyName><cbc:Name>{_esc_xml(orden['cliente_nombre'])}</cbc:Name></cac:PartyName>
         </cac:Party>
     </cac:AccountingCustomerParty>
     <cac:TaxTotal>
-        <cbc:TaxAmount currencyID="DOP">{orden['itbis']:.2f}</cbc:TaxAmount>
+        <cbc:TaxAmount currencyID="DOP">{float(orden['itbis']):.2f}</cbc:TaxAmount>
     </cac:TaxTotal>
     <cac:LegalMonetaryTotal>
-        <cbc:TaxExclusiveAmount currencyID="DOP">{orden['subtotal']:.2f}</cbc:TaxExclusiveAmount>
-        <cbc:TaxInclusiveAmount currencyID="DOP">{orden['total']:.2f}</cbc:TaxInclusiveAmount>
-        <cbc:PayableAmount currencyID="DOP">{orden['total']:.2f}</cbc:PayableAmount>
+        <cbc:TaxExclusiveAmount currencyID="DOP">{float(orden['subtotal']):.2f}</cbc:TaxExclusiveAmount>
+        <cbc:TaxInclusiveAmount currencyID="DOP">{float(orden['total']):.2f}</cbc:TaxInclusiveAmount>
+        <cbc:PayableAmount currencyID="DOP">{float(orden['total']):.2f}</cbc:PayableAmount>
     </cac:LegalMonetaryTotal>{lineas_ubl}
 </Invoice>"""
 
@@ -195,15 +212,14 @@ def index():
 @app.route("/api/auth/solicitar-2fa", methods=["POST"])
 def solicitar_2fa():
     """Requisito 5: Seguridad - Autenticación en dos factores (2FA)."""
-    data = request.json
-    correo = data.get("correo", "").strip()
+    data = request.get_json(silent=True) or {}
+    correo = str(data.get("correo", "")).strip()
     if not correo:
         return jsonify({"ok": False, "error": "Ingresa un correo válido."}), 400
 
     codigo = str(random.randint(100000, 999999))
     session["otp_codigo"] = codigo
     session["otp_correo"] = correo
-    # En producción se envía por SMTP/SMS; en demo lo devolvemos para facilitar la prueba en vivo
     return jsonify({
         "ok": True,
         "mensaje": f"Código 2FA enviado a {correo}",
@@ -213,8 +229,8 @@ def solicitar_2fa():
 
 @app.route("/api/auth/verificar-2fa", methods=["POST"])
 def verificar_2fa():
-    data = request.json
-    codigo = data.get("codigo", "").strip()
+    data = request.get_json(silent=True) or {}
+    codigo = str(data.get("codigo", "")).strip()
     if codigo and codigo == session.get("otp_codigo"):
         session["autenticado"] = True
         return jsonify({"ok": True, "correo": session.get("otp_correo")})
@@ -224,14 +240,20 @@ def verificar_2fa():
 @app.route("/api/c2c-c2b", methods=["POST"])
 def registrar_oferta_c2c():
     """Requisito 1: Soporte para modelos C2C (venta entre usuarios) y C2B (usuario vende a la empresa)."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
+    tipo = str(data.get("tipo", "C2C")).strip() or "C2C"
+    try:
+        precio = float(data.get("precio", 0))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "Precio inválido."}), 400
+
     registro = {
         "id": str(uuid.uuid4())[:8].upper(),
-        "tipo": data.get("tipo", "C2C"),
-        "vendedor": data.get("vendedor"),
-        "producto": data.get("producto"),
-        "precio": float(data.get("precio", 0)),
-        "estado": "Publicado en Marketplace" if data.get("tipo") == "C2C" else "En evaluación de compra por TechStore"
+        "tipo": tipo,
+        "vendedor": str(data.get("vendedor", "")).strip(),
+        "producto": str(data.get("producto", "")).strip(),
+        "precio": precio,
+        "estado": "Publicado en Marketplace" if tipo == "C2C" else "En evaluación de compra por TechStore"
     }
     PUBLICACIONES_C2C.append(registro)
     return jsonify({"ok": True, "registro": registro, "lista": PUBLICACIONES_C2C})
@@ -240,7 +262,7 @@ def registrar_oferta_c2c():
 @app.route("/api/checkout", methods=["POST"])
 def procesar_checkout():
     """Requisitos 1, 3, 4, 5, 6, 7 y 8 integrados en el cierre de compra."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
     if not session.get("autenticado"):
         return jsonify({"ok": False, "error": "Debes completar la verificación de seguridad 2FA antes de pagar."}), 403
 
@@ -249,17 +271,26 @@ def procesar_checkout():
 
     modelo = data.get("modelo", "B2C")
     items_req = data.get("items", [])
-    if not items_req:
+    if not isinstance(items_req, list) or not items_req:
         return jsonify({"ok": False, "error": "El carrito está vacío."}), 400
 
     items_procesados = []
     subtotal = 0.0
 
     for item_r in items_req:
-        prod = next((p for p in PRODUCTOS if p["id"] == item_r["id"]), None)
+        if not isinstance(item_r, dict):
+            continue
+        prod = next((p for p in PRODUCTOS if p["id"] == item_r.get("id")), None)
         if not prod:
             continue
-        cant = int(item_r["cantidad"])
+        try:
+            cant = int(item_r.get("cantidad", 0))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": f"Cantidad inválida para '{prod['nombre']}'."}), 400
+
+        if cant <= 0:
+            continue
+
         if modelo == "B2B" and cant < prod["min_b2b"]:
             return jsonify({
                 "ok": False,
@@ -267,14 +298,17 @@ def procesar_checkout():
             }), 400
 
         precio_unit = prod["precio_b2b"] if modelo == "B2B" else prod["precio_b2c"]
-        sub = precio_unit * cant
-        subtotal += sub
+        sub = round(precio_unit * cant, 2)
+        subtotal = round(subtotal + sub, 2)
         items_procesados.append({
             "nombre": prod["nombre"],
             "cantidad": cant,
             "precio": precio_unit,
             "subtotal": sub
         })
+
+    if not items_procesados:
+        return jsonify({"ok": False, "error": "No hay productos válidos en el carrito."}), 400
 
     itbis = round(subtotal * 0.18, 2)
     total = round(subtotal + itbis, 2)
@@ -286,11 +320,11 @@ def procesar_checkout():
         "secuencia": secuencia,
         "fecha": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "modelo": modelo,
-        "cliente_nombre": data.get("nombre"),
+        "cliente_nombre": str(data.get("nombre", "")).strip(),
         "cliente_correo": session.get("otp_correo"),
-        "rnc": data.get("rnc", ""),
-        "direccion": data.get("direccion"),
-        "metodo_pago": data.get("metodo_pago"),
+        "rnc": str(data.get("rnc", "")).strip(),
+        "direccion": str(data.get("direccion", "")).strip(),
+        "metodo_pago": str(data.get("metodo_pago", "")).strip(),
         "items": items_procesados,
         "subtotal": subtotal,
         "itbis": itbis,
