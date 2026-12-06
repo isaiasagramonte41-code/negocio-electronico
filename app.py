@@ -37,7 +37,7 @@ def _hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
-# Catálogo de productos (Requisito 2: Producto o servicio)
+# Catálogo de productos
 PRODUCTOS = [
     {
         "id": 1,
@@ -149,7 +149,7 @@ def notificar_bienvenida_si_correo(identificador: str) -> None:
 
 
 def firmar_xml_ecf(xml_contenido: str) -> str:
-    """Firma digitalmente el contenido XML del e-CF usando SHA-256 + RSA (Requisito 7)."""
+    """Firma digitalmente el contenido XML del e-CF usando SHA-256 + RSA."""
     firma_bytes = PRIVATE_KEY.sign(
         xml_contenido.encode("utf-8"),
         padding.PKCS1v15(),
@@ -224,7 +224,7 @@ def generar_ecf_xml(orden: dict):
 
 
 def generar_ubl_xml(orden: dict) -> str:
-    """Genera intercambio estándar OASIS UBL 2.1 Invoice XML (Requisito 8)."""
+    """Genera intercambio estándar OASIS UBL 2.1 Invoice XML."""
     lineas_ubl = ""
     for idx, item in enumerate(orden["items"], start=1):
         lineas_ubl += f"""
@@ -315,7 +315,7 @@ def verificar_2fa():
 
 @app.route("/api/auth/login", methods=["POST"])
 def login_usuario_password():
-    """Inicia sesión con usuario y contraseña."""
+    """Inicia sesión o registra con usuario y contraseña."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario", "")).strip()
     password = str(data.get("password", "")).strip()
@@ -333,6 +333,7 @@ def login_usuario_password():
         return jsonify({"ok": False, "error": "Contraseña incorrecta."}), 401
     elif not cuenta["password_hash"]:
         cuenta["password_hash"] = clave_hash
+        notificar_bienvenida_si_correo(usuario)
 
     session["usuario_activo"] = usuario
     session["otp_correo"] = usuario
@@ -342,6 +343,40 @@ def login_usuario_password():
         "usuario": usuario,
         "tiempo_acceso": TIEMPO_ACCESO_ESTIMADO,
         "mensaje": f"Sesión iniciada como {usuario}."
+    })
+
+
+@app.route("/api/auth/registro-bienvenida", methods=["POST"])
+def registro_bienvenida():
+    """Registra o abre cuenta con usuario/correo y envía bienvenida."""
+    data = request.get_json(silent=True) or {}
+    usuario = str(data.get("usuario") or data.get("correo") or "").strip()
+    password = str(data.get("password") or "").strip()
+
+    if not usuario:
+        return jsonify({"ok": False, "error": "Ingresa tu usuario o correo."}), 400
+
+    cuenta = USUARIOS_CUENTA.get(usuario)
+    if cuenta is None:
+        USUARIOS_CUENTA[usuario] = {
+            "usuario": usuario,
+            "password_hash": _hash_password(password) if password else ""
+        }
+    elif password:
+        if cuenta["password_hash"] and cuenta["password_hash"] != _hash_password(password):
+            return jsonify({"ok": False, "error": "Contraseña incorrecta."}), 401
+        cuenta["password_hash"] = _hash_password(password)
+
+    notificar_bienvenida_si_correo(usuario)
+
+    session["usuario_activo"] = usuario
+    session["otp_correo"] = usuario
+    session["autenticado"] = True
+    return jsonify({
+        "ok": True,
+        "usuario": usuario,
+        "tiempo_acceso": TIEMPO_ACCESO_ESTIMADO,
+        "bienvenida": f"¡Bienvenido a TechStore RD, {usuario}! {TIEMPO_ACCESO_ESTIMADO}."
     })
 
 

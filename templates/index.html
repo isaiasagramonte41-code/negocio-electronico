@@ -1,962 +1,670 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TechStore RD — Marketplace Multimodelo</title>
-  <style>
-    :root {
-      --navy: #0f294a;
-      --navy-2: #163a66;
-      --cyan: #0284c7;
-      --cyan-dark: #0369a1;
-      --amber: #d97706;
-      --bg: #f4f7fb;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --text: #0f172a;
-      --muted: #475569;
-      --border: #dbe3ee;
-      --ok: #047857;
-      --danger: #b91c1c;
-      --radius: 14px;
-    }
-
-    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); }
-
-    /* Encabezado con identidad propia de TechStore RD */
-    .topbar {
-      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
-      color: #fff;
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      box-shadow: 0 4px 18px rgba(15, 41, 74, 0.16);
-    }
-    .topbar-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px;
-      justify-content: space-between;
-    }
-    .brand-box { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .brand-mark {
-      width: 40px; height: 40px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--cyan), var(--amber));
-      display: grid; place-items: center; font-weight: 900; font-size: 1.05rem; color: #fff;
-      letter-spacing: -0.5px;
-    }
-    .brand-title { font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
-    .brand-sub { font-size: 0.72rem; color: #bae6fd; letter-spacing: 0.4px; }
-
-    /* Modelos comerciales visibles en la parte superior */
-    .models-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 4px;
-      border-radius: 11px;
-    }
-    .model-btn {
-      border: none;
-      background: transparent;
-      color: #e2e8f0;
-      padding: 7px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.82rem;
-      cursor: pointer;
-      transition: 0.15s ease;
-    }
-    .model-btn.active { background: var(--cyan); color: #fff; }
-
-    .search-wrap { flex: 1 1 260px; max-width: 420px; display: flex; gap: 8px; }
-    .search-wrap input {
-      width: 100%;
-      padding: 9px 13px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.96);
-      color: var(--text);
-      font-size: 0.92rem;
-    }
-
-    .nav-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .nav-chip {
-      border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(255,255,255,0.08);
-      color: #fff;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .nav-chip:hover, .nav-chip.active { background: var(--amber); border-color: var(--amber); color: #fff; }
-
-    /* Categorías y cintillo de ofertas */
-    .cat-strip {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .cat-inner {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding: 10px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-    .cat-pill {
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .cat-pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .promo-tag { font-size: 0.82rem; font-weight: 700; color: var(--amber); }
-
-    /* Layout principal */
-    .main {
-      max-width: 1320px;
-      margin: 20px auto;
-      padding: 0 18px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
-      gap: 20px;
-    }
-    @media (max-width: 980px) { .main { grid-template-columns: 1fr; } }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-    }
-    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
-    .section-head h2, .section-head h3 { margin: 0; color: var(--navy); }
-
-    .grid-products {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 14px;
-    }
-    .p-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 13px;
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
-    }
-    .p-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 41, 74, 0.08); }
-    .p-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
-    .tag-cat { background: #e0f2fe; color: var(--cyan-dark); font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
-    .fav-btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 4px 8px; cursor: pointer; font-size: 0.85rem; }
-    .fav-btn.saved { background: #fef3c7; border-color: #f59e0b; color: #92400e; font-weight: 700; }
-
-    .p-media {
-      height: 92px;
-      border-radius: 10px;
-      background: linear-gradient(145deg, #eff6ff, #f8fafc);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      font-size: 2.5rem;
-      margin-bottom: 10px;
-      cursor: pointer;
-    }
-    .p-title { margin: 0 0 4px; font-size: 0.98rem; font-weight: 800; cursor: pointer; }
-    .p-desc { margin: 0 0 8px; font-size: 0.82rem; color: var(--muted); line-height: 1.35; }
-    .p-rating { font-size: 0.8rem; color: var(--amber); font-weight: 700; margin-bottom: 6px; }
-    .p-price { font-size: 1.12rem; font-weight: 800; color: var(--navy); }
-    .p-meta { font-size: 0.78rem; color: var(--muted); margin: 3px 0 10px; }
-
-    .btn {
-      width: 100%;
-      padding: 10px 12px;
-      border: none;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .btn-cyan { background: var(--cyan); color: #fff; }
-    .btn-cyan:hover { background: var(--cyan-dark); }
-    .btn-navy { background: var(--navy); color: #fff; }
-    .btn-ok { background: var(--ok); color: #fff; }
-    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
-
-    /* Carrito */
-    .cart-item {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      border-radius: 11px;
-      padding: 9px;
-      margin-bottom: 9px;
-    }
-    .cart-thumb {
-      width: 52px; height: 52px; border-radius: 9px;
-      background: #fff; border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 1.6rem; flex-shrink: 0;
-    }
-    .cart-body { flex: 1; min-width: 0; }
-    .cart-name { font-weight: 700; font-size: 0.9rem; }
-    .cart-sub { font-size: 0.82rem; color: var(--cyan-dark); font-weight: 700; }
-    .qty-ctrl { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 7px; background: #fff; margin-top: 5px; }
-    .qty-ctrl button { border: none; background: #f1f5f9; padding: 3px 9px; font-weight: 700; cursor: pointer; }
-    .qty-ctrl span { padding: 0 9px; font-size: 0.85rem; font-weight: 700; }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 9px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      margin-bottom: 10px;
-      font-size: 0.9rem;
-      background: #fff;
-    }
-    .sum-line { display: flex; justify-content: space-between; margin: 6px 0; font-size: 0.9rem; }
-    .sum-total { font-size: 1.1rem; font-weight: 800; border-top: 1px solid var(--border); padding-top: 8px; color: var(--navy); }
-    .delivery-box {
-      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
-      padding: 9px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin: 10px 0;
-    }
-
-    /* Perfil / Cuenta */
-    .profile-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-    .avatar-circle {
-      width: 48px; height: 48px; border-radius: 50%;
-      background: var(--navy); color: #fff; display: grid; place-items: center;
-      font-weight: 800; font-size: 1.05rem; flex-shrink: 0;
-    }
-    .account-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .acc-tab {
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-      padding: 6px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
-    }
-    .acc-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-
-    /* Vista producto individual y factura */
-    .full-span { grid-column: 1 / -1; }
-    pre.xml-out {
-      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px;
-      max-height: 230px; overflow: auto; font-size: 0.76rem;
-    }
-    .row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .badge-ok { background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore RD | Marketplace B2C · B2B · C2C/C2B</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .login-bg {
+            background:
+                radial-gradient(circle at 50% 15%, rgba(14, 165, 233, 0.35), transparent 50%),
+                radial-gradient(circle at 15% 80%, rgba(245, 158, 11, 0.16), transparent 45%),
+                linear-gradient(180deg, #030b1c 0%, #071936 55%, #040d21 100%);
+        }
+        .login-card {
+            background: rgba(8, 23, 52, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 0 32px rgba(2, 132, 199, 0.25);
+        }
+        .login-input {
+            background: rgba(15, 36, 74, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #f8fafc;
+        }
+        .login-input::placeholder {
+            color: #94a3b8;
+        }
+        .btn-gold {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #091224;
+        }
+        .btn-gold:hover {
+            filter: brightness(1.06);
+        }
+    </style>
 </head>
-<body>
-  <!-- Barra superior -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand-box" onclick="resetVista()">
-        <div class="brand-mark">TS</div>
-        <div>
-          <div class="brand-title">TechStore RD</div>
-          <div class="brand-sub">MERCADO DIGITAL B2C · B2B · C2C/C2B</div>
-        </div>
-      </div>
+<body class="bg-slate-50 text-slate-800 font-sans">
 
-      <!-- Modelos comerciales conservados -->
-      <div class="models-bar" role="group" aria-label="Modelos comerciales">
-        <button id="m-B2C" class="model-btn active" onclick="seleccionarModelo('B2C')">B2C Consumidor</button>
-        <button id="m-B2B" class="model-btn" onclick="seleccionarModelo('B2B')">B2B Empresa</button>
-        <button id="m-C2C" class="model-btn" onclick="seleccionarModelo('C2C')">C2C / C2B</button>
-      </div>
-
-      <!-- Buscador -->
-      <div class="search-wrap">
-        <input id="buscador" type="search" placeholder="Buscar equipos, redes, seguridad..." oninput="renderCatalogo()" />
-      </div>
-
-      <!-- Accesos rápidos -->
-      <div class="nav-actions">
-        <button class="nav-chip" onclick="toggleSeccion('panel-favoritos')">Favoritos (<span id="count-favs">0</span>)</button>
-        <button class="nav-chip" onclick="enfocarCarrito()">Carrito (<span id="count-cart">0</span>)</button>
-        <button class="nav-chip" onclick="toggleSeccion('panel-cuenta')">Mi Cuenta</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Categorías -->
-  <div class="cat-strip">
-    <div class="cat-inner">
-      <div class="cat-pills" id="categorias-bar"></div>
-      <div class="promo-tag">Entrega estimada: 4 a 6 días como máximo · ITBIS 18% · e-CF y UBL 2.1</div>
-    </div>
-  </div>
-
-  <main class="main">
-    <!-- Columna izquierda: Destacados, Catálogo, C2C/C2B y Favoritos -->
-    <div>
-      <section class="card">
-        <div class="section-head">
-          <h2>Destacados y Catálogo TechStore RD</h2>
-          <span class="badge-ok" id="modelo-activo-label">Modelo activo: B2C</span>
-        </div>
-        <div class="grid-products" id="catalogo-grid"></div>
-      </section>
-
-      <!-- Detalle individual de producto -->
-      <section class="card" id="detalle-producto" style="display:none;">
-        <div class="row-between">
-          <h3 id="det-nombre" style="margin:0; color:var(--navy)"></h3>
-          <button class="fav-btn" onclick="cerrarDetalle()">Cerrar vista</button>
-        </div>
-        <div id="det-contenido" style="margin-top:10px;"></div>
-      </section>
-
-      <!-- Favoritos -->
-      <section class="card" id="panel-favoritos" style="display:none;">
-        <div class="section-head">
-          <h3>Mis Favoritos</h3>
-          <button class="fav-btn" onclick="toggleSeccion('panel-favoritos')">Ocultar</button>
-        </div>
-        <div id="lista-favoritos" class="grid-products"></div>
-      </section>
-
-      <!-- Modelo C2C / C2B -->
-      <section class="card" id="panel-c2c">
-        <div class="section-head">
-          <h3>Intercambio C2C y Ofertas C2B</h3>
-          <span class="small">Venta entre usuarios (C2C) o venta a TechStore RD (C2B)</span>
-        </div>
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
-          <select id="c2c-tipo">
-            <option value="C2C">C2C — Usuario a Usuario</option>
-            <option value="C2B">C2B — Usuario vende a TechStore</option>
-          </select>
-          <input id="c2c-vendedor" type="text" placeholder="Nombre del vendedor" />
-          <input id="c2c-producto" type="text" placeholder="Equipo o artículo" />
-          <input id="c2c-precio" type="number" step="0.01" placeholder="Precio en RD$" />
-        </div>
-        <button class="btn btn-navy" onclick="publicarOfertaC2C()">Registrar Publicación C2C / C2B</button>
-        <div id="c2c-lista" style="margin-top:12px;"></div>
-      </section>
-    </div>
-
-    <!-- Columna derecha: Perfil de Usuario + Carrito + Checkout -->
-    <div>
-      <!-- Perfil de usuario original de TechStore RD -->
-      <section class="card" id="panel-cuenta">
-        <div class="profile-header">
-          <div class="avatar-circle" id="perfil-avatar">TS</div>
-          <div>
-            <div style="font-weight:800; font-size:1rem;" id="perfil-nombre-display">Invitado TechStore RD</div>
-            <div class="small" id="perfil-correo-display">Sin sesión iniciada</div>
-          </div>
-        </div>
-
-        <div class="account-tabs">
-          <button class="acc-tab active" onclick="cambiarTabCuenta('acceso', this)">Acceso / 2FA</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('pedidos', this)">Mis Pedidos</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('compras', this)">Mis Compras</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('direcciones', this)">Direcciones</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('pagos', this)">Métodos de Pago</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('seguridad', this)">Seguridad y Privacidad</button>
-          <button class="acc-tab" onclick="cambiarTabCuenta('config', this)">Configuración</button>
-        </div>
-
-        <div id="tab-acceso">
-          <input id="auth-correo" type="text" placeholder="Usuario o correo de cuenta" />
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-            <button class="btn btn-cyan" onclick="solicitar2FA()">Solicitar / Confirmar 2FA</button>
-            <button class="btn btn-outline" onclick="cerrarSesionCuenta()">Cerrar sesión</button>
-          </div>
-          <div id="otp-box" style="display:none; margin-top:8px;">
-            <div class="small" id="otp-demo-info" style="margin-bottom:6px; font-weight:700; color:var(--cyan-dark);"></div>
-            <div style="display:flex; gap:8px;">
-              <input id="otp-codigo" type="text" placeholder="Código 2FA" style="margin-bottom:0;" />
-              <button class="btn btn-ok" style="width:auto;" onclick="verificar2FA()">Validar</button>
+    <!-- PANTALLA INICIAL: INICIO DE SESIÓN (ESTILO PROTOTIPO) -->
+    <section id="pantalla-login" class="login-bg min-h-screen flex items-center justify-center px-4 py-8 text-white">
+        <div class="w-full max-w-sm login-card rounded-3xl p-6 space-y-4">
+            <!-- Insignia superior TechStore RD -->
+            <div class="flex flex-col items-center text-center">
+                <div class="w-20 h-20 rounded-full border-2 border-amber-400 bg-gradient-to-br from-sky-500 via-blue-800 to-slate-950 flex flex-col items-center justify-center shadow-lg">
+                    <span class="text-xl font-black tracking-tight text-amber-300">TS</span>
+                    <span class="text-[9px] font-bold tracking-wider text-sky-200">TECHSTORE RD</span>
+                </div>
+                <h1 class="text-2xl font-extrabold mt-3 tracking-tight">
+                    Inicio de <span class="text-amber-400">sesión</span>
+                </h1>
+                <p id="subtitulo-auth" class="text-xs text-sky-200/80 mt-0.5">Accede a tu cuenta</p>
             </div>
-          </div>
-          <div id="auth-msg" class="small" style="margin-top:8px; font-weight:700;"></div>
-        </div>
 
-        <div id="tab-pedidos" style="display:none;">
-          <div id="lista-pedidos-cuenta" class="small">Aún no hay pedidos registrados en esta sesión.</div>
-        </div>
-
-        <div id="tab-compras" style="display:none;">
-          <div id="lista-compras-cuenta" class="small">Completa una compra para ver su historial detallado.</div>
-        </div>
-
-        <div id="tab-direcciones" style="display:none;">
-          <input id="dir-guardada" type="text" placeholder="Dirección principal de entrega en RD" oninput="guardarDireccionCuenta()" />
-          <div class="small">Su pedido llegará en 4 a 6 días como máximo a la dirección indicada.</div>
-        </div>
-
-        <div id="tab-pagos" style="display:none;">
-          <div class="small">Métodos habilitados en el checkout: PayPal, Banreservas, Tarjeta Crédito/Débito, Banco Popular, Banco BHD, Transferencia ACH / LBTR, Apple Pay, Google Pay y Efectivo / Contra Entrega.</div>
-        </div>
-
-        <div id="tab-seguridad" style="display:none;">
-          <div class="small">Verificación 2FA disponible, firma digital RSA-SHA256 en e-CF y protección de datos personales en el proceso de facturación y entrega.</div>
-        </div>
-
-        <div id="tab-config" style="display:none;">
-          <label class="small" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-            <input id="cfg-notificaciones" type="checkbox" checked style="width:auto; margin:0;" />
-            <span>Notificaciones de estado de envío y comprobantes XML</span>
-          </label>
-        </div>
-      </section>
-
-      <!-- Carrito y Checkout -->
-      <section class="card" id="panel-carrito">
-        <div class="section-head">
-          <h3>Carrito y Checkout</h3>
-          <span class="small" id="resumen-modelo-carrito">B2C</span>
-        </div>
-
-        <div id="carrito-items"></div>
-
-        <div class="delivery-box">
-          Su pedido llegará en 4 a 6 días como máximo.
-        </div>
-
-        <div class="sum-line"><span>Subtotal:</span><strong id="val-subtotal">RD$ 0.00</strong></div>
-        <div class="sum-line"><span>ITBIS (18%):</span><strong id="val-itbis">RD$ 0.00</strong></div>
-        <div class="sum-line sum-total"><span>Total:</span><span id="val-total">RD$ 0.00</span></div>
-
-        <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;" />
-
-        <input id="chk-nombre" type="text" placeholder="Nombre completo o Razón Social" />
-        <input id="chk-rnc" type="text" placeholder="RNC (Requerido para factura B2B / e-CF E31)" />
-        <input id="chk-direccion" type="text" placeholder="Dirección de entrega" />
-
-        <label class="small" style="display:block; font-weight:700; margin-bottom:4px;">Método de Pago</label>
-        <select id="chk-pago">
-          <option value="PayPal">PayPal</option>
-          <option value="Banreservas (Transferencia / Banca en Línea)">Banreservas (Transferencia / Banca en Línea)</option>
-          <option value="Tarjeta Crédito / Débito">Tarjeta Crédito / Débito</option>
-          <option value="Banco Popular Dominicano">Banco Popular Dominicano</option>
-          <option value="Banco BHD">Banco BHD</option>
-          <option value="Transferencia Bancaria ACH / LBTR">Transferencia Bancaria ACH / LBTR</option>
-          <option value="Apple Pay">Apple Pay</option>
-          <option value="Google Pay">Google Pay</option>
-          <option value="Efectivo / Contra Entrega">Efectivo / Contra Entrega</option>
-        </select>
-
-        <label class="small" style="display:flex; gap:8px; align-items:flex-start; margin-bottom:10px; cursor:pointer;">
-          <input id="chk-privacidad" type="checkbox" checked style="width:auto; margin:2px 0 0 0;" />
-          <span>Acepto la Política de Protección de Datos para facturación e-CF / UBL 2.1 y entrega (4 a 6 días como máximo).</span>
-        </label>
-
-        <button class="btn btn-ok" onclick="enviarCheckout()">Pagar y Emitir Factura</button>
-        <div id="chk-error" class="small" style="color:var(--danger); font-weight:700; margin-top:8px;"></div>
-      </section>
-    </div>
-
-    <!-- Factura electrónica, exportación UBL 2.1 y trazabilidad -->
-    <section class="card full-span" id="panel-factura" style="display:none;">
-      <div class="row-between">
-        <div>
-          <span class="badge-ok">COMPROBANTE EMITIDO</span>
-          <h2 id="fac-encabezado" style="margin:6px 0 4px; color:var(--navy)"></h2>
-          <div id="fac-detalle" class="small"></div>
-          <div class="delivery-box" id="fac-plazo">Su pedido llegará en 4 a 6 días como máximo.</div>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
-          <a id="link-ecf" class="btn btn-cyan" style="width:auto; text-decoration:none;" href="#" target="_blank">Descargar e-CF XML Firmado</a>
-          <a id="link-ubl" class="btn btn-navy" style="width:auto; text-decoration:none;" href="#" target="_blank">Exportar UBL 2.1</a>
-        </div>
-      </div>
-
-      <div class="row-between" style="margin-top:12px; padding:12px; background:var(--surface-2); border-radius:10px; border:1px solid var(--border);">
-        <div>
-          <div class="small">ESTADO DEL PEDIDO</div>
-          <strong id="fac-estado" style="color:var(--cyan-dark)"></strong>
-        </div>
-        <button class="btn btn-cyan" style="width:auto;" onclick="avanzarEstado()">Avanzar Etapa de Entrega →</button>
-      </div>
-
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-top:14px;">
-        <div>
-          <h4>Factura Electrónica e-CF (XML Firmado)</h4>
-          <pre class="xml-out" id="pre-ecf"></pre>
-        </div>
-        <div>
-          <h4>Intercambio Estándar OASIS UBL 2.1</h4>
-          <pre class="xml-out" id="pre-ubl"></pre>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const CATALOGO = {{ productos | tojson }};
-    let modeloActual = "B2C";
-    let categoriaActiva = "Todas";
-    let carrito = [];
-    let favoritos = [];
-    let ordenesHistorial = [];
-    let ordenActivaId = null;
-    let usuarioSesion = "";
-
-    function rd(monto) {
-      return "RD$ " + Number(monto || 0).toLocaleString("es-DO", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function seleccionarModelo(m) {
-      modeloActual = m;
-      ["B2C", "B2B", "C2C"].forEach(id => {
-        document.getElementById("m-" + id).classList.toggle("active", id === m);
-      });
-      document.getElementById("modelo-activo-label").textContent =
-        m === "C2C" ? "Modelo activo: C2C / C2B (Catálogo en B2C)" : "Modelo activo: " + m;
-      document.getElementById("resumen-modelo-carrito").textContent = m === "C2C" ? "B2C" : m;
-      if (m === "C2C") {
-        document.getElementById("panel-c2c").scrollIntoView({ behavior: "smooth" });
-      }
-      renderCatalogo();
-      renderCarrito();
-    }
-
-    function renderCategorias() {
-      const cats = ["Todas", ...new Set(CATALOGO.map(p => p.categoria))];
-      const bar = document.getElementById("categorias-bar");
-      bar.innerHTML = cats.map(c => `
-        <button class="cat-pill ${c === categoriaActiva ? "active" : ""}" onclick="filtrarCategoria('${c.replace(/'/g, "\\'")}')">${c}</button>
-      `).join("");
-    }
-
-    function filtrarCategoria(cat) {
-      categoriaActiva = cat;
-      renderCategorias();
-      renderCatalogo();
-    }
-
-    function precioProducto(p) {
-      return modeloActual === "B2B" ? p.precio_b2b : p.precio_b2c;
-    }
-
-    function renderCatalogo() {
-      const q = (document.getElementById("buscador").value || "").trim().toLowerCase();
-      const filtrados = CATALOGO.filter(p => {
-        const matchCat = categoriaActiva === "Todas" || p.categoria === categoriaActiva;
-        const matchQ = !q ||
-          p.nombre.toLowerCase().includes(q) ||
-          p.descripcion.toLowerCase().includes(q) ||
-          p.categoria.toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
-      const grid = document.getElementById("catalogo-grid");
-      if (!filtrados.length) {
-        grid.innerHTML = `<p class="small">No se encontraron productos con ese criterio.</p>`;
-        return;
-      }
-
-      grid.innerHTML = filtrados.map((p, idx) => {
-        const precio = precioProducto(p);
-        const esB2B = modeloActual === "B2B";
-        const cantDefecto = esB2B ? p.min_b2b : 1;
-        const isFav = favoritos.includes(p.id);
-        const rating = (4.7 + ((idx % 3) * 0.1)).toFixed(1);
-        return `
-          <article class="p-card">
+            <!-- Campo Usuario -->
             <div>
-              <div class="p-top-row">
-                <span class="tag-cat">${p.categoria}</span>
-                <button class="fav-btn ${isFav ? "saved" : ""}" onclick="toggleFavorito(${p.id})">
-                  ${isFav ? "★ Guardado" : "☆ Favorito"}
+                <label for="login-usuario" class="block text-xs font-semibold text-sky-100 mb-1">👤 Usuario o correo</label>
+                <input type="text" id="login-usuario" placeholder="Escribe tu usuario o correo"
+                       class="login-input w-full text-sm rounded-xl px-3.5 py-2.5 outline-none focus:border-amber-400">
+            </div>
+
+            <!-- Campo Contraseña con botón mostrar/ocultar -->
+            <div>
+                <label for="login-password" class="block text-xs font-semibold text-sky-100 mb-1">🔒 Contraseña</label>
+                <div class="relative">
+                    <input type="password" id="login-password" placeholder="Escribe tu contraseña"
+                           class="login-input w-full text-sm rounded-xl pl-3.5 pr-10 py-2.5 outline-none focus:border-amber-400">
+                    <button type="button" onclick="toggleVerPassword()" aria-label="Mostrar u ocultar contraseña"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-sky-200 hover:text-amber-300 text-sm px-1">
+                        👁
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón principal Ingresar / Registrarse -->
+            <button type="button" id="btn-login-principal" onclick="entrarAlSistema()"
+                    class="btn-gold w-full py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition">
+                <span>➜</span>
+                <span id="texto-btn-principal">Ingresar</span>
+            </button>
+
+            <!-- ¿Olvidaste tu contraseña? -->
+            <button type="button" onclick="togglePanelRecuperar()"
+                    class="w-full py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/25 text-xs font-bold text-sky-100 transition">
+                ¿Olvidaste tu contraseña?
+            </button>
+
+            <!-- Panel para cambiar contraseña -->
+            <div id="panel-cambiar-clave" class="hidden p-3 rounded-xl bg-slate-950/80 border border-amber-400/40 space-y-2 text-xs">
+                <div class="font-bold text-amber-300">Cambiar contraseña</div>
+                <button type="button" onclick="solicitarCodigoClave()"
+                        class="w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">
+                    Generar código
                 </button>
-              </div>
-              <div class="p-media" onclick="verDetalle(${p.id})" title="Ver detalle del producto">${p.imagen}</div>
-              <h3 class="p-title" onclick="verDetalle(${p.id})">${p.nombre}</h3>
-              <p class="p-desc">${p.descripcion}</p>
-              <div class="p-rating">★ ${rating} · ${esB2B ? "Precio mayorista B2B" : "Precio consumidor B2C"}</div>
+                <p id="codigo-cambio-info" class="hidden font-mono text-[11px] bg-amber-950/70 text-amber-200 p-1.5 rounded border border-amber-500/40"></p>
+                <input type="text" id="codigo-cambio-input" placeholder="Código de verificación"
+                       class="login-input w-full text-xs rounded-lg px-3 py-2 outline-none">
+                <input type="password" id="nueva-clave-input" placeholder="Nueva contraseña"
+                       class="login-input w-full text-xs rounded-lg px-3 py-2 outline-none">
+                <button type="button" onclick="guardarNuevaClave()"
+                        class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                    Actualizar contraseña
+                </button>
             </div>
-            <div>
-              <div class="p-price">${rd(precio)}</div>
-              <div class="p-meta">
-                ${esB2B ? `Mínimo B2B: ${p.min_b2b} uds` : `Disponibles: ${p.stock} uds`} · Entrega 4–6 días máx.
-              </div>
-              <button class="btn btn-cyan" onclick="agregarCarrito(${p.id}, ${cantDefecto})">Agregar al Carrito</button>
+
+            <!-- ¿No tienes cuenta? Regístrate -->
+            <div class="text-center text-xs text-sky-100/90 pt-1">
+                <span>¿No tienes cuenta? </span>
+                <button type="button" onclick="alternarModoRegistro()" class="font-extrabold text-amber-300 hover:underline">
+                    Regístrate
+                </button>
             </div>
-          </article>
-        `;
-      }).join("");
-    }
 
-    function verDetalle(id) {
-      const p = CATALOGO.find(x => x.id === id);
-      if (!p) return;
-      const sec = document.getElementById("detalle-producto");
-      sec.style.display = "block";
-      document.getElementById("det-nombre").textContent = p.nombre;
-      document.getElementById("det-contenido").innerHTML = `
-        <div class="row-between" style="align-items:flex-start;">
-          <div style="font-size:3.2rem; padding:12px 18px; background:var(--surface-2); border-radius:12px; border:1px solid var(--border);">${p.imagen}</div>
-          <div style="flex:1; min-width:220px;">
-            <p class="p-desc">${p.descripcion}</p>
-            <div class="p-meta">Categoría: <strong>${p.categoria}</strong> · Stock: <strong>${p.stock}</strong> · Mínimo B2B: <strong>${p.min_b2b}</strong></div>
-            <div class="p-price" style="margin-bottom:10px;">B2C: ${rd(p.precio_b2c)} · B2B: ${rd(p.precio_b2b)}</div>
-            <button class="btn btn-cyan" style="width:auto;" onclick="agregarCarrito(${p.id}, ${modeloActual === "B2B" ? p.min_b2b : 1})">Agregar al Carrito</button>
-          </div>
-        </div>
-      `;
-      sec.scrollIntoView({ behavior: "smooth" });
-    }
-
-    function cerrarDetalle() {
-      document.getElementById("detalle-producto").style.display = "none";
-    }
-
-    function toggleFavorito(id) {
-      if (favoritos.includes(id)) {
-        favoritos = favoritos.filter(x => x !== id);
-      } else {
-        favoritos.push(id);
-      }
-      document.getElementById("count-favs").textContent = favoritos.length;
-      renderCatalogo();
-      renderFavoritos();
-    }
-
-    function renderFavoritos() {
-      const box = document.getElementById("lista-favoritos");
-      const items = CATALOGO.filter(p => favoritos.includes(p.id));
-      if (!items.length) {
-        box.innerHTML = `<p class="small">Aún no tienes productos en favoritos.</p>`;
-        return;
-      }
-      box.innerHTML = items.map(p => `
-        <div class="p-card">
-          <div>
-            <div class="p-media">${p.imagen}</div>
-            <h4 class="p-title">${p.nombre}</h4>
-            <div class="p-price">${rd(precioProducto(p))}</div>
-          </div>
-          <div style="margin-top:8px; display:flex; gap:6px;">
-            <button class="btn btn-cyan" onclick="agregarCarrito(${p.id}, ${modeloActual === "B2B" ? p.min_b2b : 1})">Agregar</button>
-            <button class="btn btn-outline" style="width:auto;" onclick="toggleFavorito(${p.id})">Quitar</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function toggleSeccion(id) {
-      const el = document.getElementById(id);
-      el.style.display = el.style.display === "none" ? "block" : "none";
-      if (id === "panel-favoritos") renderFavoritos();
-      el.scrollIntoView({ behavior: "smooth" });
-    }
-
-    function enfocarCarrito() {
-      document.getElementById("panel-carrito").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function resetVista() {
-      categoriaActiva = "Todas";
-      document.getElementById("buscador").value = "";
-      cerrarDetalle();
-      renderCategorias();
-      renderCatalogo();
-    }
-
-    function agregarCarrito(id, cantDefault = 1) {
-      const prod = CATALOGO.find(x => x.id === id);
-      if (!prod) return;
-      const existente = carrito.find(x => x.id === id);
-      if (existente) {
-        existente.cantidad += 1;
-      } else {
-        carrito.push({ id: prod.id, cantidad: cantDefault });
-      }
-      renderCarrito();
-    }
-
-    function ajustarCantidad(id, delta) {
-      const prod = CATALOGO.find(x => x.id === id);
-      const item = carrito.find(x => x.id === id);
-      if (!prod || !item) return;
-      const minReq = modeloActual === "B2B" ? prod.min_b2b : 1;
-      const next = item.cantidad + delta;
-      if (next < minReq) {
-        carrito = carrito.filter(x => x.id !== id);
-      } else {
-        item.cantidad = next;
-      }
-      renderCarrito();
-    }
-
-    function quitarCarrito(id) {
-      carrito = carrito.filter(x => x.id !== id);
-      renderCarrito();
-    }
-
-    function renderCarrito() {
-      const cont = document.getElementById("carrito-items");
-      const totalUnidades = carrito.reduce((acc, x) => acc + x.cantidad, 0);
-      document.getElementById("count-cart").textContent = totalUnidades;
-
-      if (!carrito.length) {
-        cont.innerHTML = `<p class="small">El carrito está vacío. Selecciona un producto del catálogo.</p>`;
-        actualizarTotales(0);
-        return;
-      }
-
-      let subtotal = 0;
-      cont.innerHTML = carrito.map(item => {
-        const prod = CATALOGO.find(x => x.id === item.id);
-        const unit = precioProducto(prod);
-        const sub = unit * item.cantidad;
-        subtotal += sub;
-        return `
-          <div class="cart-item">
-            <div class="cart-thumb">${prod.imagen}</div>
-            <div class="cart-body">
-              <div class="cart-name">${prod.nombre}</div>
-              <div class="cart-sub">${rd(unit)} · Subtotal: ${rd(sub)}</div>
-              <div class="qty-ctrl">
-                <button onclick="ajustarCantidad(${prod.id}, -1)">−</button>
-                <span>${item.cantidad}</span>
-                <button onclick="ajustarCantidad(${prod.id}, 1)">+</button>
-              </div>
+            <!-- 4 Íconos de apps (Google, Facebook, X, Telegram) sin texto -->
+            <div class="flex items-center justify-center gap-3 pt-1">
+                <button type="button" onclick="entrarConRed('Google')" aria-label="Google" title="Google"
+                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center transition">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.88c2.27-2.09 3.54-5.17 3.54-8.82z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.26v3.1C3.24 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.29A7.19 7.19 0 0 1 4.9 12c0-.79.14-1.56.38-2.29V6.61H1.26A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.26 5.39l4.02-3.1z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.24 2.7 1.26 6.61l4.02 3.1c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                    </svg>
+                </button>
+                <button type="button" onclick="entrarConRed('Facebook')" aria-label="Facebook" title="Facebook"
+                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-[#38bdf8] transition">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
+                    </svg>
+                </button>
+                <button type="button" onclick="entrarConRed('X')" aria-label="X" title="X"
+                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-white font-black text-base transition">
+                    𝕏
+                </button>
+                <button type="button" onclick="entrarConRed('Telegram')" aria-label="Telegram" title="Telegram"
+                        class="w-11 h-11 rounded-xl bg-slate-900/90 border border-sky-400/35 hover:border-amber-400 flex items-center justify-center text-sky-400 transition">
+                    <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21.94 3.31a1.5 1.5 0 0 0-1.62-.24L2.6 10.22a1.5 1.5 0 0 0 .12 2.83l4.18 1.32 1.6 5.14a1.5 1.5 0 0 0 2.57.58l2.36-2.42 4.54 3.34a1.5 1.5 0 0 0 2.38-.9l2.22-14.4a1.5 1.5 0 0 0-.53-1.5zm-3.1 3.78-8.76 7.92-.34 3.55-1.15-3.69 10.25-7.78z"/>
+                    </svg>
+                </button>
             </div>
-            <button class="fav-btn" onclick="quitarCarrito(${prod.id})">✕</button>
-          </div>
-        `;
-      }).join("");
 
-      actualizarTotales(subtotal);
-    }
+            <p id="login-error" class="text-center text-xs text-rose-300 font-semibold min-h-[16px]"></p>
+        </div>
+    </section>
 
-    function actualizarTotales(sub) {
-      const itbis = Number((sub * 0.18).toFixed(2));
-      const total = Number((sub + itbis).toFixed(2));
-      document.getElementById("val-subtotal").textContent = rd(sub);
-      document.getElementById("val-itbis").textContent = rd(itbis);
-      document.getElementById("val-total").textContent = rd(total);
-    }
+    <!-- SISTEMA COMPLETO TECHSTORE RD (SE MUESTRA AL ENTRAR) -->
+    <div id="sistema-principal" class="hidden">
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                        ⚡ TechStore RD <span class="text-xs bg-emerald-600 px-2 py-0.5 rounded-full">e-CF + UBL 2.1</span>
+                    </h2>
+                    <p class="text-xs text-slate-400">Comercio Electrónico B2C · B2B · C2C / C2B</p>
+                </div>
 
-    function cambiarTabCuenta(tab, btn) {
-      ["acceso", "pedidos", "compras", "direcciones", "pagos", "seguridad", "config"].forEach(t => {
-        document.getElementById("tab-" + t).style.display = t === tab ? "block" : "none";
-      });
-      document.querySelectorAll(".acc-tab").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
-
-    function actualizarPerfilUI(identidad) {
-      usuarioSesion = identidad || "";
-      const label = usuarioSesion || "Invitado TechStore RD";
-      document.getElementById("perfil-nombre-display").textContent = label;
-      document.getElementById("perfil-correo-display").textContent = usuarioSesion ? "Cuenta verificada · TechStore RD" : "Sin sesión iniciada";
-      const initials = label.trim().slice(0, 2).toUpperCase() || "TS";
-      document.getElementById("perfil-avatar").textContent = initials;
-      if (usuarioSesion && !document.getElementById("chk-nombre").value.trim()) {
-        document.getElementById("chk-nombre").value = usuarioSesion;
-      }
-    }
-
-    function guardarDireccionCuenta() {
-      const d = document.getElementById("dir-guardada").value;
-      if (d && !document.getElementById("chk-direccion").value.trim()) {
-        document.getElementById("chk-direccion").value = d;
-      }
-    }
-
-    async function solicitar2FA() {
-      const correo = document.getElementById("auth-correo").value.trim();
-      const msg = document.getElementById("auth-msg");
-      if (!correo) {
-        msg.style.color = "var(--danger)";
-        msg.textContent = "Ingresa un usuario o correo.";
-        return;
-      }
-      const res = await fetch("/api/auth/solicitar-2fa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correo })
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        msg.style.color = "var(--danger)";
-        msg.textContent = data.error || "Error al solicitar 2FA.";
-        return;
-      }
-      if (data.codigo_demo) {
-        document.getElementById("otp-box").style.display = "block";
-        document.getElementById("otp-demo-info").textContent = "Código 2FA generado: " + data.codigo_demo;
-        document.getElementById("otp-codigo").value = data.codigo_demo;
-      }
-      actualizarPerfilUI(correo);
-      msg.style.color = "var(--ok)";
-      msg.textContent = data.mensaje || "Acceso registrado.";
-    }
-
-    async function verificar2FA() {
-      const codigo = document.getElementById("otp-codigo").value.trim();
-      const correo = document.getElementById("auth-correo").value.trim();
-      const msg = document.getElementById("auth-msg");
-      const res = await fetch("/api/auth/verificar-2fa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codigo, correo })
-      });
-      const data = await res.json();
-      if (data.ok) {
-        actualizarPerfilUI(data.correo || correo || usuarioSesion);
-        msg.style.color = "var(--ok)";
-        msg.textContent = "Verificación 2FA completada.";
-      } else {
-        msg.style.color = "var(--danger)";
-        msg.textContent = data.error || "Código 2FA inválido.";
-      }
-    }
-
-    function cerrarSesionCuenta() {
-      document.getElementById("auth-correo").value = "";
-      document.getElementById("otp-codigo").value = "";
-      document.getElementById("otp-box").style.display = "none";
-      document.getElementById("auth-msg").textContent = "Sesión cerrada.";
-      actualizarPerfilUI("");
-    }
-
-    async function publicarOfertaC2C() {
-      const payload = {
-        tipo: document.getElementById("c2c-tipo").value,
-        vendedor: document.getElementById("c2c-vendedor").value.trim(),
-        producto: document.getElementById("c2c-producto").value.trim(),
-        precio: document.getElementById("c2c-precio").value
-      };
-      const res = await fetch("/api/c2c-c2b", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.ok && Array.isArray(data.lista)) {
-        document.getElementById("c2c-lista").innerHTML = data.lista.map(r => `
-          <div class="cart-item">
-            <div class="cart-body">
-              <div class="cart-name">[${r.tipo}] ${r.producto || "Artículo"} — ${rd(r.precio)}</div>
-              <div class="small">Vendedor: ${r.vendedor || "Usuario"} · ${r.estado}</div>
+                <div class="flex flex-wrap items-center gap-2 bg-slate-800 p-1.5 rounded-lg border border-slate-700">
+                    <span class="text-xs text-slate-300 px-2 font-semibold">Modelo:</span>
+                    <button type="button" onclick="cambiarModelo('B2C')" id="btn-B2C" class="px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white">B2C (Consumidor)</button>
+                    <button type="button" onclick="cambiarModelo('B2B')" id="btn-B2B" class="px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700">B2B (Empresa)</button>
+                    <button type="button" onclick="mostrarSeccion('c2c')" class="px-3 py-1 rounded text-xs font-bold text-amber-300 hover:bg-slate-700">C2C / C2B</button>
+                    <button type="button" onclick="cerrarSesionApp()" class="px-3 py-1 rounded text-xs font-bold bg-rose-700 text-white hover:bg-rose-600">Salir</button>
+                </div>
             </div>
-          </div>
-        `).join("");
-      }
-    }
+        </header>
 
-    function refrescarHistorialCuenta() {
-      const pedBox = document.getElementById("lista-pedidos-cuenta");
-      const compBox = document.getElementById("lista-compras-cuenta");
-      if (!ordenesHistorial.length) {
-        pedBox.textContent = "Aún no hay pedidos registrados en esta sesión.";
-        compBox.textContent = "Completa una compra para ver su historial detallado.";
-        return;
-      }
-      pedBox.innerHTML = ordenesHistorial.map(o => `
-        <div class="cart-item">
-          <div class="cart-body">
-            <div class="cart-name">${o.id} · ${o.ncf} (${o.modelo})</div>
-            <div class="small">${o.estado_entrega}</div>
-          </div>
-        </div>
-      `).join("");
-      compBox.innerHTML = ordenesHistorial.map(o => `
-        <div class="cart-item">
-          <div class="cart-body">
-            <div class="cart-name">${o.id} — ${rd(o.total)}</div>
-            <div class="small">Pago: ${o.metodo_pago} · ${o.fecha}</div>
-          </div>
-        </div>
-      `).join("");
-    }
+        <main class="max-w-7xl mx-auto px-4 py-8">
+            <!-- Bienvenida directa al abrir su cuenta -->
+            <div id="banner-bienvenida-cuenta" class="mb-4 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex flex-wrap justify-between items-center gap-2">
+                <div class="text-xs sm:text-sm font-bold" id="texto-bienvenida-cuenta">¡Bienvenido a TechStore RD!</div>
+                <span class="text-xs font-semibold text-emerald-700">🚚 Entrega: 4 a 6 días como máximo</span>
+            </div>
 
-    async function enviarCheckout() {
-      const errBox = document.getElementById("chk-error");
-      errBox.textContent = "";
-      const modeloEnvio = modeloActual === "B2B" ? "B2B" : "B2C";
-      const payload = {
-        modelo: modeloEnvio,
-        nombre: document.getElementById("chk-nombre").value.trim(),
-        rnc: document.getElementById("chk-rnc").value.trim(),
-        direccion: document.getElementById("chk-direccion").value.trim(),
-        metodo_pago: document.getElementById("chk-pago").value,
-        acepta_privacidad: document.getElementById("chk-privacidad").checked,
-        items: carrito
-      };
+            <!-- Banner del modelo activo -->
+            <div id="banner-modelo" class="mb-6 p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h3 class="font-bold text-blue-900 text-sm" id="titulo-modelo">Modo Activo: B2C (Business-to-Consumer)</h3>
+                    <p class="text-xs text-blue-700" id="desc-modelo">Compra unitaria al detalle. Emite Comprobante Fiscal Electrónico de Consumo (e-CF Tipo E32).</p>
+                </div>
+                <div class="text-xs font-mono bg-white px-3 py-1.5 rounded border border-blue-200 text-slate-700">
+                    Cuenta: <span id="badge-usuario-activo" class="text-emerald-700 font-bold">Activa</span>
+                </div>
+            </div>
 
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        errBox.textContent = data.error || "No se pudo procesar el checkout.";
-        return;
-      }
+            <!-- SECCIÓN TIENDA -->
+            <div id="seccion-tienda" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-4">
+                    <h3 class="text-lg font-bold text-slate-800">1. Catálogo de Productos Tecnológicos</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% for p in productos %}
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start">
+                                    <span class="text-4xl">{{ p.imagen }}</span>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded font-medium">{{ p.categoria }}</span>
+                                </div>
+                                <h4 class="font-bold text-base mt-3">{{ p.nombre }}</h4>
+                                <p class="text-xs text-slate-500 mt-1">{{ p.descripcion }}</p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100">
+                                <div class="flex justify-between items-baseline">
+                                    <div>
+                                        <span class="text-xs text-slate-400 block">Precio unitario:</span>
+                                        <span class="text-lg font-extrabold text-slate-900 precio-display"
+                                              data-b2c="{{ p.precio_b2c }}"
+                                              data-b2b="{{ p.precio_b2b }}">
+                                            RD$ {{ "{:,.2f}".format(p.precio_b2c) }}
+                                        </span>
+                                    </div>
+                                    <span class="text-xs text-amber-700 font-semibold hidden badge-min-b2b">Mín. B2B: {{ p.min_b2b }} uds</span>
+                                </div>
+                                <button type="button"
+                                        data-id="{{ p.id }}"
+                                        data-nombre="{{ p.nombre | e }}"
+                                        data-imagen="{{ p.imagen | e }}"
+                                        data-b2c="{{ p.precio_b2c }}"
+                                        data-b2b="{{ p.precio_b2b }}"
+                                        data-min-b2b="{{ p.min_b2b }}"
+                                        onclick="agregarCarritoDesdeBoton(this)"
+                                        class="mt-3 w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2.5 rounded-lg transition">
+                                    + Agregar al Carrito
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
 
-      const idxExistente = ordenesHistorial.findIndex(x => x.id === data.orden.id);
-      if (idxExistente >= 0) {
-        ordenesHistorial[idxExistente] = data.orden;
-      } else {
-        ordenesHistorial.unshift(data.orden);
-      }
-      refrescarHistorialCuenta();
-      renderFactura(data.orden);
-    }
+                <!-- Carrito y Checkout -->
+                <div class="space-y-6">
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-slate-800">🛒 Carrito y Checkout</h3>
+                            <span class="text-[11px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">Vista Rápida</span>
+                        </div>
 
-    function renderFactura(orden) {
-      ordenActivaId = orden.id;
-      const panel = document.getElementById("panel-factura");
-      panel.style.display = "block";
-      document.getElementById("fac-encabezado").textContent = `${orden.id} · e-NCF ${orden.ncf} (${orden.modelo})`;
-      document.getElementById("fac-detalle").textContent =
-        `Cliente: ${orden.cliente_nombre || "Consumidor"} · Subtotal: ${rd(orden.subtotal)} · ITBIS (18%): ${rd(orden.itbis)} · Total: ${rd(orden.total)} · Pago: ${orden.metodo_pago}`;
-      document.getElementById("fac-estado").textContent = orden.estado_entrega;
-      document.getElementById("pre-ecf").textContent = orden.xml_ecf;
-      document.getElementById("pre-ubl").textContent = orden.xml_ubl;
-      document.getElementById("link-ecf").href = `/api/descargar/ecf/${orden.id}`;
-      document.getElementById("link-ubl").href = `/api/descargar/ubl/${orden.id}`;
-      panel.scrollIntoView({ behavior: "smooth" });
-    }
+                        <div id="lista-carrito" class="mt-3 space-y-2.5 text-xs text-slate-600">
+                            <p class="italic text-slate-400">No hay productos en el carrito.</p>
+                        </div>
 
-    async function avanzarEstado() {
-      if (!ordenActivaId) return;
-      const res = await fetch(`/api/orden/${ordenActivaId}/estado`, { method: "POST" });
-      const data = await res.json();
-      if (data.ok) {
-        document.getElementById("fac-estado").textContent = data.estado;
-        const o = ordenesHistorial.find(x => x.id === ordenActivaId);
-        if (o) o.estado_entrega = data.estado;
-        refrescarHistorialCuenta();
-      }
-    }
+                        <div class="mt-3 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                            🚚 Su pedido llegará en 4 a 6 días como máximo.
+                        </div>
 
-    renderCategorias();
-    renderCatalogo();
-    renderCarrito();
-  </script>
+                        <div class="border-t mt-3 pt-3 text-xs space-y-1">
+                            <div class="flex justify-between"><span>Subtotal:</span><span id="txt-subtotal">RD$ 0.00</span></div>
+                            <div class="flex justify-between"><span>ITBIS (18%):</span><span id="txt-itbis">RD$ 0.00</span></div>
+                            <div class="flex justify-between font-bold text-sm text-slate-900 pt-1"><span>Total:</span><span id="txt-total">RD$ 0.00</span></div>
+                        </div>
+
+                        <div class="mt-4 space-y-2.5 border-t pt-4">
+                            <input type="text" id="cliente-nombre" placeholder="Nombre completo o Razón Social" class="w-full text-xs border rounded-lg p-2">
+                            <input type="text" id="cliente-rnc" placeholder="RNC (Obligatorio para B2B / e-CF E31)" class="w-full text-xs border rounded-lg p-2 hidden">
+                            <input type="text" id="cliente-direccion" placeholder="Dirección física de entrega" class="w-full text-xs border rounded-lg p-2">
+
+                            <div>
+                                <label class="text-xs font-bold text-slate-700 block mb-1">Método de Pago:</label>
+                                <select id="metodo-pago" class="w-full text-xs border rounded-lg p-2 bg-white">
+                                    <option value="PayPal">PayPal</option>
+                                    <option value="Banreservas (Transferencia / Banca en Línea)">Banreservas (Transferencia / Banca en Línea)</option>
+                                    <option value="Tarjeta Crédito/Débito (Pasarela Stripe/Azul)">Tarjeta Crédito/Débito (Visa / Mastercard / Amex)</option>
+                                    <option value="Banco Popular Dominicano">Banco Popular Dominicano</option>
+                                    <option value="Banco BHD">Banco BHD</option>
+                                    <option value="Transferencia Bancaria ACH / Crédito Net-30">Transferencia Bancaria ACH / Crédito Net-30</option>
+                                    <option value="Apple Pay">Apple Pay</option>
+                                    <option value="Google Pay">Google Pay</option>
+                                    <option value="Efectivo / Contra Entrega">Efectivo / Contra Entrega</option>
+                                </select>
+                            </div>
+
+                            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px] text-slate-600">
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input type="checkbox" id="acepta-privacidad" checked class="mt-0.5">
+                                    <span><strong>Protección de Datos:</strong> Tus datos se usan para facturación e-CF / UBL 2.1 y entrega (su pedido llegará en 4 a 6 días como máximo).</span>
+                                </label>
+                            </div>
+
+                            <button type="button" onclick="finalizarCompra()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-3 rounded-lg shadow">
+                                Pagar y Emitir Factura e-CF Firmada
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Factura y trazabilidad -->
+            <div id="panel-orden-generada" class="hidden mt-8 bg-white p-6 rounded-xl shadow-md border-2 border-emerald-500 space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-4 border-b pb-4">
+                    <div>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">COMPRA EXITOSA</span>
+                        <h3 class="text-xl font-bold mt-1">Orden <span id="ord-id"></span> | e-NCF: <span id="ord-ncf" class="font-mono text-blue-700"></span></h3>
+                        <p class="text-xs text-slate-500">Código Seguridad DGII: <strong id="ord-cod-seg" class="font-mono"></strong></p>
+                        <p class="text-xs text-emerald-700 font-bold mt-1">🚚 Su pedido llegará en 4 a 6 días como máximo.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <a id="btn-descargar-ecf" href="#" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-lg">⬇️ Descargar e-CF XML Firmado</a>
+                        <a id="btn-descargar-ubl" href="#" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-lg">⬇️ Exportar Estándar UBL 2.1</a>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-lg border flex flex-wrap justify-between items-center gap-4">
+                    <div>
+                        <span class="text-xs font-bold text-slate-500 uppercase">Estado Logístico:</span>
+                        <p id="ord-estado-entrega" class="text-sm font-bold text-indigo-700 mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="avanzarEntrega()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-lg">
+                        Simular Siguiente Etapa de Entrega →
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-700 mb-1">📄 Vista Previa: Factura Electrónica e-CF Firmada</h4>
+                        <pre id="visor-ecf" class="bg-slate-900 text-emerald-400 p-3 rounded-lg text-[11px] overflow-x-auto h-64"></pre>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-700 mb-1">🌐 Vista Previa: Intercambio Estándar OASIS UBL 2.1</h4>
+                        <pre id="visor-ubl" class="bg-slate-900 text-sky-300 p-3 rounded-lg text-[11px] overflow-x-auto h-64"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN C2C / C2B -->
+            <div id="seccion-c2c" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold">Módulo C2C (Entre Usuarios) y C2B (Usuario vende a TechStore RD)</h3>
+                    <button type="button" onclick="mostrarSeccion('tienda')" class="text-xs text-blue-600 font-bold">← Volver a la tienda</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <select id="c2c-tipo" class="border rounded-lg p-2 text-xs">
+                        <option value="C2C">C2C: Vender a otro usuario</option>
+                        <option value="C2B">C2B: Vender equipo a TechStore</option>
+                    </select>
+                    <input type="text" id="c2c-vendedor" placeholder="Tu nombre" class="border rounded-lg p-2 text-xs">
+                    <input type="text" id="c2c-producto" placeholder="Equipo / Modelo" class="border rounded-lg p-2 text-xs">
+                    <div class="flex gap-2">
+                        <input type="number" id="c2c-precio" placeholder="Precio RD$" class="border rounded-lg p-2 text-xs w-full">
+                        <button type="button" onclick="publicarC2C()" class="bg-amber-600 text-white text-xs font-bold px-4 rounded-lg">Publicar</button>
+                    </div>
+                </div>
+                <div id="lista-c2c" class="text-xs space-y-2 pt-2"></div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let modeloActual = "B2C";
+        let modoRegistro = false;
+        let carrito = [];
+        let ordenActualId = null;
+
+        function formatoRD(valor) {
+            return "RD$ " + Number(valor || 0).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function toggleVerPassword() {
+            const inp = document.getElementById("login-password");
+            inp.type = inp.type === "password" ? "text" : "password";
+        }
+
+        function alternarModoRegistro() {
+            modoRegistro = !modoRegistro;
+            document.getElementById("subtitulo-auth").innerText = modoRegistro
+                ? "Crea tu cuenta en TechStore RD"
+                : "Accede a tu cuenta";
+            document.getElementById("texto-btn-principal").innerText = modoRegistro
+                ? "Registrarse"
+                : "Ingresar";
+            document.getElementById("login-error").innerText = "";
+        }
+
+        function togglePanelRecuperar() {
+            document.getElementById("panel-cambiar-clave").classList.toggle("hidden");
+        }
+
+        async function solicitarCodigoClave() {
+            const usuario = document.getElementById("login-usuario").value.trim();
+            const res = await fetch("/api/auth/recuperar-solicitar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                document.getElementById("login-error").innerText = data.error;
+                return;
+            }
+            const info = document.getElementById("codigo-cambio-info");
+            info.classList.remove("hidden");
+            info.innerText = `Código: ${data.codigo_demo}`;
+            document.getElementById("codigo-cambio-input").value = data.codigo_demo;
+        }
+
+        async function guardarNuevaClave() {
+            const usuario = document.getElementById("login-usuario").value.trim();
+            const codigo = document.getElementById("codigo-cambio-input").value.trim();
+            const nueva_password = document.getElementById("nueva-clave-input").value.trim();
+            const res = await fetch("/api/auth/recuperar-confirmar", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario, codigo, nueva_password })
+            });
+            const data = await res.json();
+            if (!data.ok) {
+                document.getElementById("login-error").innerText = data.error;
+                return;
+            }
+            document.getElementById("login-password").value = nueva_password;
+            document.getElementById("panel-cambiar-clave").classList.add("hidden");
+            abrirSistemaConBienvenida(data.usuario || usuario, data.mensaje);
+        }
+
+        async function entrarAlSistema() {
+            const usuario = document.getElementById("login-usuario").value.trim();
+            const password = document.getElementById("login-password").value.trim();
+            const errEl = document.getElementById("login-error");
+            errEl.innerText = "";
+
+            if (!usuario) {
+                errEl.innerText = "Escribe tu usuario o correo.";
+                return;
+            }
+
+            if (password) {
+                const res = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ usuario, password })
+                });
+                const data = await res.json();
+                if (!data.ok) {
+                    errEl.innerText = data.error;
+                    return;
+                }
+                const saludo = data.tiempo_acceso
+                    ? `¡Bienvenido a TechStore RD, ${data.usuario}! Tiempo estimado para entrar: ${data.tiempo_acceso}.`
+                    : `¡Bienvenido a TechStore RD, ${data.usuario}!`;
+                abrirSistemaConBienvenida(data.usuario || usuario, saludo);
+                return;
+            }
+
+            const resDirecto = await fetch("/api/auth/acceso-usuario", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario })
+            });
+            const dataDirecto = await resDirecto.json();
+            if (!dataDirecto.ok) {
+                errEl.innerText = dataDirecto.error;
+                return;
+            }
+            const saludoDirecto = dataDirecto.tiempo_acceso
+                ? `¡Bienvenido a TechStore RD, ${dataDirecto.usuario}! Tiempo estimado para entrar: ${dataDirecto.tiempo_acceso}.`
+                : `¡Bienvenido a TechStore RD, ${dataDirecto.usuario}!`;
+            abrirSistemaConBienvenida(dataDirecto.usuario || usuario, saludoDirecto);
+        }
+
+        async function entrarConRed(proveedor) {
+            const escrito = document.getElementById("login-usuario").value.trim();
+            const usuario = escrito || `usuario_${proveedor.toLowerCase()}`;
+            const res = await fetch("/api/auth/acceso-usuario", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ usuario })
+            });
+            const data = await res.json();
+            if (!data.ok) return;
+            abrirSistemaConBienvenida(
+                `${proveedor} · ${usuario}`,
+                `¡Bienvenido a TechStore RD! Cuenta conectada mediante ${proveedor} (${usuario}).`
+            );
+        }
+
+        function abrirSistemaConBienvenida(etiquetaUsuario, mensajeBienvenida) {
+            document.getElementById("pantalla-login").classList.add("hidden");
+            document.getElementById("sistema-principal").classList.remove("hidden");
+            document.getElementById("badge-usuario-activo").innerText = etiquetaUsuario;
+            document.getElementById("texto-bienvenida-cuenta").innerText = mensajeBienvenida;
+            const nombreCampo = document.getElementById("cliente-nombre");
+            if (nombreCampo && !nombreCampo.value.trim()) {
+                nombreCampo.value = etiquetaUsuario;
+            }
+            mostrarSeccion("tienda");
+        }
+
+        function cerrarSesionApp() {
+            document.getElementById("sistema-principal").classList.add("hidden");
+            document.getElementById("pantalla-login").classList.remove("hidden");
+            document.getElementById("login-password").value = "";
+            document.getElementById("login-error").innerText = "";
+        }
+
+        function mostrarSeccion(sec) {
+            document.getElementById("seccion-tienda").classList.toggle("hidden", sec !== "tienda");
+            document.getElementById("seccion-c2c").classList.toggle("hidden", sec !== "c2c");
+        }
+
+        function cambiarModelo(modelo) {
+            modeloActual = modelo;
+            mostrarSeccion("tienda");
+            document.getElementById("btn-B2C").className = modelo === "B2C"
+                ? "px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+                : "px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700";
+            document.getElementById("btn-B2B").className = modelo === "B2B"
+                ? "px-3 py-1 rounded text-xs font-bold bg-blue-600 text-white"
+                : "px-3 py-1 rounded text-xs font-bold text-slate-300 hover:bg-slate-700";
+
+            document.getElementById("cliente-rnc").classList.toggle("hidden", modelo !== "B2B");
+            document.querySelectorAll(".badge-min-b2b").forEach(el => el.classList.toggle("hidden", modelo !== "B2B"));
+
+            document.getElementById("titulo-modelo").innerText = modelo === "B2B"
+                ? "Modo Activo: B2B (Business-to-Business / Mayorista)"
+                : "Modo Activo: B2C (Business-to-Consumer)";
+            document.getElementById("desc-modelo").innerText = modelo === "B2B"
+                ? "Precios preferenciales por volumen, requiere RNC y emite e-CF de Crédito Fiscal (Tipo E31)."
+                : "Compra unitaria al detalle. Emite Comprobante Fiscal Electrónico de Consumo (e-CF Tipo E32).";
+
+            document.querySelectorAll(".precio-display").forEach(el => {
+                const val = parseFloat(modelo === "B2B" ? el.dataset.b2b : el.dataset.b2c);
+                el.innerText = formatoRD(val);
+            });
+            renderCarrito();
+        }
+
+        function agregarCarritoDesdeBoton(btn) {
+            const id = parseInt(btn.dataset.id, 10);
+            const nombre = btn.dataset.nombre;
+            const imagen = btn.dataset.imagen || "📦";
+            const precioB2C = parseFloat(btn.dataset.b2c);
+            const precioB2B = parseFloat(btn.dataset.b2b);
+            const minB2B = parseInt(btn.dataset.minB2b, 10) || 1;
+            agregarCarrito(id, nombre, precioB2C, precioB2B, minB2B, imagen);
+        }
+
+        function agregarCarrito(id, nombre, precioB2C, precioB2B, minB2B, imagen = "📦") {
+            const existente = carrito.find(i => i.id === id);
+            const cantInicial = modeloActual === "B2B" ? minB2B : 1;
+            if (existente) {
+                existente.cantidad += 1;
+            } else {
+                carrito.push({ id, nombre, imagen, precioB2C, precioB2B, minB2B, cantidad: cantInicial });
+            }
+            renderCarrito();
+        }
+
+        function cambiarCantidadItem(idx, delta) {
+            const item = carrito[idx];
+            if (!item) return;
+            const minPermitido = modeloActual === "B2B" ? item.minB2B : 1;
+            const nuevaCant = item.cantidad + delta;
+            if (nuevaCant < minPermitido) {
+                carrito.splice(idx, 1);
+            } else {
+                item.cantidad = nuevaCant;
+            }
+            renderCarrito();
+        }
+
+        function renderCarrito() {
+            const cont = document.getElementById("lista-carrito");
+            if (carrito.length === 0) {
+                cont.innerHTML = "<p class=\"italic text-slate-400\">No hay productos en el carrito.</p>";
+                document.getElementById("txt-subtotal").innerText = "RD$ 0.00";
+                document.getElementById("txt-itbis").innerText = "RD$ 0.00";
+                document.getElementById("txt-total").innerText = "RD$ 0.00";
+                return;
+            }
+
+            let sub = 0;
+            cont.innerHTML = carrito.map((item, idx) => {
+                const precio = modeloActual === "B2B" ? item.precioB2B : item.precioB2C;
+                const totalItem = precio * item.cantidad;
+                sub += totalItem;
+                return `
+                    <div class="flex items-center justify-between gap-2.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <div class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-2xl shrink-0">
+                            ${item.imagen || "📦"}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <span class="font-bold text-slate-800 block truncate">${item.nombre}</span>
+                            <span class="text-[11px] text-slate-500 block">${item.cantidad} x ${formatoRD(precio)}</span>
+                            <div class="inline-flex items-center border border-slate-300 rounded-md bg-white mt-1">
+                                <button type="button" onclick="cambiarCantidadItem(${idx}, -1)" class="px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-100">−</button>
+                                <span class="px-2 text-[11px] font-bold">${item.cantidad}</span>
+                                <button type="button" onclick="cambiarCantidadItem(${idx}, 1)" class="px-2 py-0.5 font-bold text-slate-700 hover:bg-slate-100">+</button>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-extrabold text-slate-900">${formatoRD(totalItem)}</div>
+                            <button type="button" onclick="carrito.splice(${idx}, 1); renderCarrito();" class="text-red-500 hover:text-red-700 font-bold text-xs mt-1">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const itbis = sub * 0.18;
+            document.getElementById("txt-subtotal").innerText = formatoRD(sub);
+            document.getElementById("txt-itbis").innerText = formatoRD(itbis);
+            document.getElementById("txt-total").innerText = formatoRD(sub + itbis);
+        }
+
+        async function finalizarCompra() {
+            const usuarioInput = document.getElementById("login-usuario").value.trim();
+            const payload = {
+                modelo: modeloActual,
+                usuario: usuarioInput,
+                items: carrito,
+                nombre: document.getElementById("cliente-nombre").value,
+                rnc: document.getElementById("cliente-rnc").value,
+                direccion: document.getElementById("cliente-direccion").value,
+                metodo_pago: document.getElementById("metodo-pago").value,
+                acepta_privacidad: document.getElementById("acepta-privacidad").checked
+            };
+            const res = await fetch("/api/checkout", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error);
+
+            const ord = data.orden;
+            ordenActualId = ord.id;
+            document.getElementById("panel-orden-generada").classList.remove("hidden");
+            document.getElementById("ord-id").innerText = ord.id;
+            document.getElementById("ord-ncf").innerText = ord.ncf;
+            document.getElementById("ord-cod-seg").innerText = ord.codigo_seguridad;
+            document.getElementById("ord-estado-entrega").innerText = ord.estado_entrega;
+            document.getElementById("visor-ecf").innerText = ord.xml_ecf;
+            document.getElementById("visor-ubl").innerText = ord.xml_ubl;
+            document.getElementById("btn-descargar-ecf").href = `/api/descargar/ecf/${ord.id}`;
+            document.getElementById("btn-descargar-ubl").href = `/api/descargar/ubl/${ord.id}`;
+            document.getElementById("panel-orden-generada").scrollIntoView({ behavior: "smooth" });
+        }
+
+        async function avanzarEntrega() {
+            if (!ordenActualId) return;
+            const res = await fetch(`/api/orden/${ordenActualId}/estado`, { method: "POST" });
+            const data = await res.json();
+            if (data.ok) document.getElementById("ord-estado-entrega").innerText = data.estado;
+        }
+
+        async function publicarC2C() {
+            const payload = {
+                tipo: document.getElementById("c2c-tipo").value,
+                vendedor: document.getElementById("c2c-vendedor").value,
+                producto: document.getElementById("c2c-producto").value,
+                precio: document.getElementById("c2c-precio").value
+            };
+            const res = await fetch("/api/c2c-c2b", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.ok) {
+                document.getElementById("lista-c2c").innerHTML = data.lista.map(r =>
+                    `<div class="p-3 border rounded bg-amber-50 flex justify-between">
+                        <span><strong>[${r.tipo}]</strong> ${r.producto} — Vendedor: ${r.vendedor}</span>
+                        <span class="font-bold">${formatoRD(r.precio)} (${r.estado})</span>
+                    </div>`
+                ).join("");
+            }
+        }
+    </script>
 </body>
 </html>
