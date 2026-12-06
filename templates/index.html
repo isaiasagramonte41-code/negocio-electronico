@@ -311,7 +311,7 @@
                     </button>
                 </div>
 
-                <!-- Acciones, Perfil y Cerrar sesión -->
+                <!-- Acciones y Menú de Perfil (Agregar cuenta + Cerrar sesión juntos) -->
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <button type="button" onclick="irAlInicioDelSistema()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-sky-300">
                         Inicio
@@ -319,18 +319,30 @@
                     <button type="button" onclick="irAlInicioDelSistema()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-rose-300">
                         ♥ Deseos (<span id="contador-deseos">0</span>)
                     </button>
-                    <button type="button" onclick="document.getElementById('panel-carrito-checkout').scrollIntoView({behavior:'smooth'})"
+                    <button type="button" onclick="abrirCarritoDirecto()"
                             class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 font-bold text-white">
                         🛒 Carrito (<span id="contador-carrito">0</span>)
                     </button>
-                    <button type="button" onclick="irAlInicioDelSistema()"
-                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white">
-                        👤 Perfil: <span id="perfil-nombre-btn">Usuario</span>
-                    </button>
-                    <button type="button" onclick="cerrarSesion()"
-                            class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 font-bold text-white">
-                        Cerrar sesión
-                    </button>
+
+                    <div class="relative">
+                        <button type="button" onclick="toggleMenuPerfil()"
+                                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white flex items-center gap-1.5">
+                            <span>👤 Perfil: <span id="perfil-nombre-btn">Usuario</span></span>
+                            <span class="text-[10px]">▾</span>
+                        </button>
+                        <div id="menu-perfil" class="hidden absolute right-0 mt-1.5 w-48 rounded-xl bg-slate-900 border border-sky-500/35 shadow-xl py-1.5 z-50">
+                            <button type="button" onclick="agregarCuentaDesdePerfil()"
+                                    class="w-full text-left px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800 flex items-center gap-2">
+                                <span>＋</span>
+                                <span>Agregar cuenta</span>
+                            </button>
+                            <button type="button" onclick="cerrarSesion()"
+                                    class="w-full text-left px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-slate-800 flex items-center gap-2">
+                                <span>⎋</span>
+                                <span>Cerrar sesión</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -384,7 +396,7 @@
                 </div>
             </div>
 
-            <!-- SECCIÓN TIENDA: CATEGORÍAS + CATÁLOGO + CARRITO -->
+            <!-- SECCIÓN TIENDA: CATEGORÍAS + CATÁLOGO COMPLETO DE PRODUCTOS -->
             <div id="seccion-tienda" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                 <!-- Columna izquierda: Categorías con artículos por nombre -->
@@ -434,8 +446,8 @@
                     </div>
                 </aside>
 
-                <!-- Columna central: Catálogo -->
-                <div class="lg:col-span-6 space-y-4">
+                <!-- Columna derecha ampliada: Solo productos -->
+                <div class="lg:col-span-9 space-y-4">
                     <div class="bg-white/95 rounded-2xl p-4 border border-slate-200 flex flex-wrap justify-between items-center gap-2">
                         <div>
                             <h3 class="text-base font-extrabold text-slate-900" id="titulo-modelo">Modo Activo: B2C (Consumidor)</h3>
@@ -444,7 +456,7 @@
                         <span id="badge-categoria-activa" class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">Todas</span>
                     </div>
 
-                    <div id="grid-productos" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div id="grid-productos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {% for p in productos %}
                         <div class="prod-card bg-white/95 p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between"
                              data-nombre="{{ p.nombre | lower | e }}"
@@ -495,32 +507,40 @@
                         {% endfor %}
                     </div>
                 </div>
+            </div>
 
-                <!-- Columna derecha: Carrito y Checkout -->
-                <div id="panel-carrito-checkout" class="lg:col-span-3 space-y-4">
-                    <div class="bg-white/95 p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-                        <h3 class="font-extrabold text-sm text-slate-900">🛒 Mi carrito</h3>
+            <!-- SECCIÓN DEDICADA: CARRITO Y CHECKOUT (ACCESO DIRECTO DESDE LA BARRA SUPERIOR) -->
+            <section id="panel-carrito-checkout" class="bg-white/95 p-6 rounded-2xl shadow-md border border-slate-200 space-y-5">
+                <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
+                    <h3 class="font-extrabold text-base text-slate-900">🛒 Mi carrito</h3>
+                    <button type="button" onclick="irAlInicioDelSistema()" class="text-xs text-blue-600 font-bold">
+                        ← Seguir viendo productos
+                    </button>
+                </div>
 
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 space-y-3">
                         <div id="lista-carrito" class="space-y-2 text-xs text-slate-600">
                             <p class="italic text-slate-400">No hay productos en el carrito.</p>
                         </div>
-
-                        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold">
+                        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-bold">
                             🚚 Su pedido llegará en 4 a 6 días como máximo.
                         </div>
+                    </div>
 
-                        <div class="border-t pt-2.5 text-xs space-y-1">
+                    <div class="lg:col-span-5 space-y-3 bg-slate-50 p-4 rounded-2xl border">
+                        <div class="text-xs space-y-1">
                             <div class="flex justify-between"><span>Subtotal:</span><span id="txt-subtotal">RD$ 0.00</span></div>
                             <div class="flex justify-between"><span>ITBIS (18%):</span><span id="txt-itbis">RD$ 0.00</span></div>
                             <div class="flex justify-between font-extrabold text-sm text-slate-900 pt-1"><span>Total:</span><span id="txt-total">RD$ 0.00</span></div>
                         </div>
 
                         <div class="space-y-2 border-t pt-3">
-                            <input type="text" id="cliente-nombre" placeholder="Nombre completo o Razón Social" class="w-full text-xs border rounded-xl p-2">
-                            <input type="text" id="cliente-rnc" placeholder="RNC (B2B / e-CF E31)" class="w-full text-xs border rounded-xl p-2 hidden">
-                            <input type="text" id="cliente-direccion" placeholder="Dirección de entrega" class="w-full text-xs border rounded-xl p-2">
+                            <input type="text" id="cliente-nombre" placeholder="Nombre completo o Razón Social" class="w-full text-xs border rounded-xl p-2.5 bg-white">
+                            <input type="text" id="cliente-rnc" placeholder="RNC (B2B / e-CF E31)" class="w-full text-xs border rounded-xl p-2.5 bg-white hidden">
+                            <input type="text" id="cliente-direccion" placeholder="Dirección de entrega" class="w-full text-xs border rounded-xl p-2.5 bg-white">
 
-                            <select id="metodo-pago" class="w-full text-xs border rounded-xl p-2 bg-white">
+                            <select id="metodo-pago" class="w-full text-xs border rounded-xl p-2.5 bg-white">
                                 <option value="PayPal">PayPal</option>
                                 <option value="Banreservas">Banreservas</option>
                                 <option value="Tarjeta Crédito/Débito">Tarjeta Crédito/Débito</option>
@@ -532,7 +552,7 @@
                                 <option value="Efectivo / Contra Entrega">Efectivo / Contra Entrega</option>
                             </select>
 
-                            <label class="flex items-start gap-2 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-xl border">
+                            <label class="flex items-start gap-2 text-[11px] text-slate-600 bg-white p-2 rounded-xl border">
                                 <input type="checkbox" id="acepta-privacidad" checked class="mt-0.5">
                                 <span>Acepto protección de datos y entrega en 4 a 6 días como máximo.</span>
                             </label>
@@ -544,7 +564,7 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- SECCIÓN C2C / C2B -->
             <div id="seccion-c2c" class="hidden bg-white/95 p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
@@ -619,6 +639,33 @@
         function togglePasswordInput(id) {
             const el = document.getElementById(id);
             if (el) el.type = el.type === "password" ? "text" : "password";
+        }
+
+        function toggleMenuPerfil() {
+            const menu = document.getElementById("menu-perfil");
+            if (menu) menu.classList.toggle("hidden");
+        }
+
+        function cerrarMenuPerfil() {
+            const menu = document.getElementById("menu-perfil");
+            if (menu) menu.classList.add("hidden");
+        }
+
+        function agregarCuentaDesdePerfil() {
+            cerrarMenuPerfil();
+            document.getElementById("reg-nombre").value = "";
+            document.getElementById("reg-usuario").value = "";
+            document.getElementById("reg-password").value = "";
+            document.getElementById("sistema-principal").classList.add("hidden");
+            document.getElementById("pantalla-auth").classList.remove("hidden");
+            mostrarVistaRegistro();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function abrirCarritoDirecto() {
+            mostrarSeccion("tienda");
+            const panel = document.getElementById("panel-carrito-checkout");
+            if (panel) panel.scrollIntoView({ behavior: "smooth" });
         }
 
         function mostrarVistaLogin(mensajeExito = "") {
@@ -697,6 +744,7 @@
         }
 
         async function cerrarSesion() {
+            cerrarMenuPerfil();
             await fetch("/api/auth/logout", { method: "POST" });
             carrito = [];
             deseos.clear();
@@ -808,18 +856,20 @@
         }
 
         function entrarAlSistemaPrincipal(usuario, mensajeBienvenida) {
+            cerrarMenuPerfil();
             document.getElementById("pantalla-auth").classList.add("hidden");
             document.getElementById("sistema-principal").classList.remove("hidden");
             document.getElementById("perfil-nombre-btn").innerText = usuario;
-            document.getElementById("texto-bienvenida").innerText = mensajeBienvenida;
             const nombreInput = document.getElementById("cliente-nombre");
-            if (nombreInput && !nombreInput.value.trim()) {
-                nombreInput.value = usuario;
+            if (nombreInput) {
+                nombreInput.value = "";
             }
+            document.getElementById("texto-bienvenida").innerText = mensajeBienvenida;
             irAlInicioDelSistema();
         }
 
         function irAlInicioDelSistema() {
+            cerrarMenuPerfil();
             document.getElementById("pantalla-auth").classList.add("hidden");
             document.getElementById("sistema-principal").classList.remove("hidden");
             mostrarSeccion("tienda");
@@ -1004,7 +1054,7 @@
         }
 
         async function finalizarCompra() {
-            const usuarioInput = document.getElementById("login-usuario").value.trim() || document.getElementById("social-correo").value.trim();
+            const usuarioInput = document.getElementById("perfil-nombre-btn").innerText.trim() || document.getElementById("login-usuario").value.trim() || document.getElementById("social-correo").value.trim();
             const payload = {
                 modelo: modeloActual,
                 usuario: usuarioInput,
