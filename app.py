@@ -1,8 +1,13 @@
 import os
+import re
+import smtplib
+import threading
 import xml.sax.saxutils as saxutils
 import uuid
 import base64
 import hashlib
+import random
+from email.message import EmailMessage
 from datetime import datetime
 from flask import Flask, render_template, request, jsonify, session, Response
 from cryptography.hazmat.primitives import hashes, serialization
@@ -26,6 +31,10 @@ PRIVATE_KEY = _cargar_o_generar_clave_privada()
 def _esc_xml(valor) -> str:
     """Escapa caracteres especiales para mantener XML válido."""
     return saxutils.escape("" if valor is None else str(valor))
+
+
+def _hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
 # Catálogo de productos (Requisito 2: Producto o servicio)
@@ -78,7 +87,65 @@ PRODUCTOS = [
 
 ORDENES = {}
 PUBLICACIONES_C2C = []
+USUARIOS_CUENTA = {}
+RECUPERACION_CODIGOS = {}
+CORREOS_BIENVENIDA_ENVIADOS = set()
 TIEMPO_ENTREGA_MAXIMO = "Su pedido llegará en 4 a 6 días como máximo."
+TIEMPO_ACCESO_ESTIMADO = os.environ.get(
+    "TIEMPO_ACCESO_ESTIMADO",
+    "Acceso inmediato (hasta 1-2 minutos si requiere sincronización de correo)"
+)
+
+
+def _enviar_correo_bienvenida_smtp(destinatario: str, usuario: str) -> None:
+    """Envía correo de bienvenida con el tiempo estimado para entrar si MAIL_USERNAME/PASSWORD están configurados."""
+    remitente = os.environ.get("MAIL_USERNAME", "").strip()
+    password = os.environ.get("MAIL_PASSWORD", "").strip()
+    if not remitente or not password:
+        return
+
+    msg = EmailMessage()
+    msg["Subject"] = "Bienvenido a TechStore RD — Confirmación de registro y acceso"
+    msg["From"] = remitente
+    msg["To"] = destinatario
+
+    texto = (
+        f"Hola {usuario},\n\n"
+        "¡Bienvenido a TechStore RD! Tu registro con este correo se completó correctamente.\n\n"
+        f"Tiempo estimado para entrar: {TIEMPO_ACCESO_ESTIMADO}.\n"
+        f"Plazo máximo de entrega en compras: {TIEMPO_ENTREGA_MAXIMO}\n"
+    )
+    msg.set_content(texto)
+
+    html = f"""
+    <html>
+      <body>
+        <h2>¡Bienvenido a TechStore RD!</h2>
+        <p>Hola <strong>{_esc_xml(usuario)}</strong>, tu registro con este correo se completó correctamente.</p>
+        <p><strong>Tiempo estimado para entrar:</strong> {_esc_xml(TIEMPO_ACCESO_ESTIMADO)}</p>
+        <p><strong>Entrega en tienda:</strong> {_esc_xml(TIEMPO_ENTREGA_MAXIMO)}</p>
+      </body>
+    </html>
+    """
+    msg.add_alternative(html, subtype="html")
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+            smtp.login(remitente, password)
+            smtp.send_message(msg)
+    except Exception as exc:
+        app.logger.warning("No se pudo enviar correo de bienvenida a %s: %s", destinatario, exc)
+
+
+def notificar_bienvenida_si_correo(identificador: str) -> None:
+    limpio = (identificador or "").strip()
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", limpio):
+        return
+    clave = limpio.lower()
+    if clave in CORREOS_BIENVENIDA_ENVIADOS:
+        return
+    CORREOS_BIENVENIDA_ENVIADOS.add(clave)
+    threading.Thread(target=_enviar_correo_bienvenida_smtp, args=(limpio, limpio), daemon=True).start()
 
 
 def firmar_xml_ecf(xml_contenido: str) -> str:
@@ -219,6 +286,11 @@ def acceso_usuario():
     if not usuario:
         return jsonify({"ok": False, "error": "Ingresa tu usuario o correo."}), 400
 
+    es_nuevo = usuario not in USUARIOS_CUENTA
+    if es_nuevo:
+        USUARIOS_CUENTA[usuario] = {"usuario": usuario, "password_hash": ""}
+        notificar_bienvenida_si_correo(usuario)
+
     session["usuario_activo"] = usuario
     session["otp_correo"] = usuario
     session["autenticado"] = True
@@ -226,7 +298,8 @@ def acceso_usuario():
         "ok": True,
         "usuario": usuario,
         "correo": usuario,
-        "mensaje": f"Usuario {usuario} confirmado."
+        "tiempo_acceso": TIEMPO_ACCESO_ESTIMADO,
+        "mensaje": f"Usuario {usuario} confirmado. {TIEMPO_ACCESO_ESTIMADO}."
     })
 
 
@@ -238,6 +311,84 @@ def verificar_2fa():
     session["otp_correo"] = usuario
     session["autenticado"] = True
     return jsonify({"ok": True, "usuario": usuario, "correo": usuario})
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def login_usuario_password():
+    """Inicia sesión con usuario y contraseña."""
+    data = request.get_json(silent=True) or {}
+    usuario = str(data.get("usuario", "")).strip()
+    password = str(data.get("password", "")).strip()
+
+    if not usuario or not password:
+        return jsonify({"ok": False, "error": "Ingresa tu usuario y contraseña."}), 400
+
+    clave_hash = _hash_password(password)
+    cuenta = USUARIOS_CUENTA.get(usuario)
+
+    if cuenta is None:
+        USUARIOS_CUENTA[usuario] = {"usuario": usuario, "password_hash": clave_hash}
+        notificar_bienvenida_si_correo(usuario)
+    elif cuenta["password_hash"] and cuenta["password_hash"] != clave_hash:
+        return jsonify({"ok": False, "error": "Contraseña incorrecta."}), 401
+    elif not cuenta["password_hash"]:
+        cuenta["password_hash"] = clave_hash
+
+    session["usuario_activo"] = usuario
+    session["otp_correo"] = usuario
+    session["autenticado"] = True
+    return jsonify({
+        "ok": True,
+        "usuario": usuario,
+        "tiempo_acceso": TIEMPO_ACCESO_ESTIMADO,
+        "mensaje": f"Sesión iniciada como {usuario}."
+    })
+
+
+@app.route("/api/auth/recuperar-solicitar", methods=["POST"])
+def recuperar_solicitar():
+    """Genera un código para cambiar la contraseña."""
+    data = request.get_json(silent=True) or {}
+    usuario = str(data.get("usuario", "")).strip()
+    if not usuario:
+        return jsonify({"ok": False, "error": "Ingresa tu usuario o correo para cambiar la contraseña."}), 400
+
+    codigo = f"{random.randint(100000, 999999)}"
+    RECUPERACION_CODIGOS[usuario] = codigo
+    return jsonify({
+        "ok": True,
+        "codigo_demo": codigo,
+        "mensaje": f"Código de cambio generado para {usuario}."
+    })
+
+
+@app.route("/api/auth/recuperar-confirmar", methods=["POST"])
+def recuperar_confirmar():
+    """Actualiza la contraseña del usuario."""
+    data = request.get_json(silent=True) or {}
+    usuario = str(data.get("usuario", "")).strip()
+    codigo = str(data.get("codigo", "")).strip()
+    nueva_password = str(data.get("nueva_password", "")).strip()
+
+    if not usuario or not codigo or not nueva_password:
+        return jsonify({"ok": False, "error": "Completa usuario, código y nueva contraseña."}), 400
+
+    if RECUPERACION_CODIGOS.get(usuario) != codigo:
+        return jsonify({"ok": False, "error": "Código inválido."}), 401
+
+    USUARIOS_CUENTA[usuario] = {
+        "usuario": usuario,
+        "password_hash": _hash_password(nueva_password)
+    }
+    RECUPERACION_CODIGOS.pop(usuario, None)
+    session["usuario_activo"] = usuario
+    session["otp_correo"] = usuario
+    session["autenticado"] = True
+    return jsonify({
+        "ok": True,
+        "usuario": usuario,
+        "mensaje": "Contraseña actualizada correctamente."
+    })
 
 
 @app.route("/api/c2c-c2b", methods=["POST"])
