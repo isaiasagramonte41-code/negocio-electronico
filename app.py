@@ -214,6 +214,7 @@ PUBLICACIONES_C2C = []
 USUARIOS_CUENTA = {}
 RECUPERACION_CODIGOS = {}
 CORREOS_BIENVENIDA_ENVIADOS = set()
+GASTO_ACUMULADO = {}
 TIEMPO_ENTREGA_MAXIMO = "Su pedido llegará en 4 a 6 días como máximo."
 TIEMPO_ACCESO_ESTIMADO = os.environ.get(
     "TIEMPO_ACCESO_ESTIMADO",
@@ -221,26 +222,48 @@ TIEMPO_ACCESO_ESTIMADO = os.environ.get(
 )
 
 
-def _enviar_correo_bienvenida_smtp(destinatario: str, usuario: str) -> None:
-    """Envía correo de bienvenida con el tiempo estimado para entrar si MAIL_USERNAME/PASSWORD están configurados."""
-    remitente = os.environ.get("MAIL_USERNAME", "").strip()
-    password = os.environ.get("MAIL_PASSWORD", "").strip()
+def _credenciales_smtp() -> tuple[str, str]:
+    remitente = (os.environ.get("SMTP_EMAIL") or os.environ.get("MAIL_USERNAME") or "").strip()
+    password = (os.environ.get("SMTP_APP_PASSWORD") or os.environ.get("MAIL_PASSWORD") or "").strip()
+    return remitente, password
+
+
+def enviar_correo_desde_tu_cuenta(destinatario: str, asunto: str, cuerpo_texto: str, cuerpo_html: str | None = None) -> tuple[bool, str]:
+    """Envía correos usando tu correo SMTP configurado en variables de entorno (SMTP_EMAIL / SMTP_APP_PASSWORD)."""
+    dest = (destinatario or "").strip()
+    if not dest or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", dest):
+        return False, "Correo de destino no válido o no indicado."
+
+    remitente, password = _credenciales_smtp()
     if not remitente or not password:
-        return
+        return False, "Configura SMTP_EMAIL y SMTP_APP_PASSWORD en las variables de entorno de Render."
 
     msg = EmailMessage()
-    msg["Subject"] = "Bienvenido a TechStore RD — Confirmación de registro y acceso"
-    msg["From"] = remitente
-    msg["To"] = destinatario
+    msg["Subject"] = asunto
+    msg["From"] = f"TechStore RD <{remitente}>"
+    msg["To"] = dest
+    msg["Reply-To"] = remitente
+    msg.set_content(cuerpo_texto)
+    if cuerpo_html:
+        msg.add_alternative(cuerpo_html, subtype="html")
 
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
+            smtp.login(remitente, password)
+            smtp.send_message(msg)
+        return True, f"Enviado desde {remitente}"
+    except Exception as exc:
+        app.logger.warning("Error enviando correo a %s: %s", dest, exc)
+        return False, f"Error SMTP: {exc}"
+
+
+def _enviar_correo_bienvenida_smtp(destinatario: str, usuario: str) -> None:
     texto = (
         f"Hola {usuario},\n\n"
         "¡Bienvenido a TechStore RD! Tu registro con este correo se completó correctamente.\n\n"
         f"Tiempo estimado para entrar: {TIEMPO_ACCESO_ESTIMADO}.\n"
         f"Plazo máximo de entrega en compras: {TIEMPO_ENTREGA_MAXIMO}\n"
     )
-    msg.set_content(texto)
-
     html = f"""
     <html>
       <body>
@@ -251,14 +274,12 @@ def _enviar_correo_bienvenida_smtp(destinatario: str, usuario: str) -> None:
       </body>
     </html>
     """
-    msg.add_alternative(html, subtype="html")
-
-    try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
-            smtp.login(remitente, password)
-            smtp.send_message(msg)
-    except Exception as exc:
-        app.logger.warning("No se pudo enviar correo de bienvenida a %s: %s", destinatario, exc)
+    enviar_correo_desde_tu_cuenta(
+        destinatario,
+        "Bienvenido a TechStore RD — Confirmación de registro y acceso",
+        texto,
+        html,
+    )
 
 
 def notificar_bienvenida_si_correo(identificador: str) -> None:
@@ -404,7 +425,6 @@ def index():
 @app.route("/api/auth/acceso-usuario", methods=["POST"])
 @app.route("/api/auth/solicitar-2fa", methods=["POST"])
 def acceso_usuario():
-    """Acceso directo ingresando usuario o correo, sin requerir código OTP."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario") or data.get("correo") or "").strip()
     if not usuario:
@@ -439,7 +459,6 @@ def verificar_2fa():
 
 @app.route("/api/auth/login", methods=["POST"])
 def login_usuario_password():
-    """Inicia sesión o registra con usuario y contraseña."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario", "")).strip()
     password = str(data.get("password", "")).strip()
@@ -472,7 +491,6 @@ def login_usuario_password():
 
 @app.route("/api/auth/registro-bienvenida", methods=["POST"])
 def registro_bienvenida():
-    """Registra o abre cuenta con usuario/correo y envía bienvenida."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario") or data.get("correo") or "").strip()
     password = str(data.get("password") or "").strip()
@@ -506,7 +524,6 @@ def registro_bienvenida():
 
 @app.route("/api/auth/logout", methods=["POST"])
 def cerrar_sesion():
-    """Cierra la sesión activa del usuario en el servidor."""
     session.pop("usuario_activo", None)
     session.pop("otp_correo", None)
     session["autenticado"] = False
@@ -515,7 +532,6 @@ def cerrar_sesion():
 
 @app.route("/api/auth/recuperar-solicitar", methods=["POST"])
 def recuperar_solicitar():
-    """Genera un código para cambiar la contraseña."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario", "")).strip()
     if not usuario:
@@ -532,7 +548,6 @@ def recuperar_solicitar():
 
 @app.route("/api/auth/recuperar-confirmar", methods=["POST"])
 def recuperar_confirmar():
-    """Actualiza la contraseña del usuario."""
     data = request.get_json(silent=True) or {}
     usuario = str(data.get("usuario", "")).strip()
     codigo = str(data.get("codigo", "")).strip()
@@ -561,7 +576,6 @@ def recuperar_confirmar():
 
 @app.route("/api/c2c-c2b", methods=["POST"])
 def registrar_oferta_c2c():
-    """Soporte para modelos C2C y C2B."""
     data = request.get_json(silent=True) or {}
     tipo = str(data.get("tipo", "C2C")).strip() or "C2C"
     try:
@@ -583,7 +597,7 @@ def registrar_oferta_c2c():
 
 @app.route("/api/checkout", methods=["POST"])
 def procesar_checkout():
-    """Cierre de compra con cálculo de ITBIS, entrega en 4 a 6 días como máximo y emisión e-CF / UBL."""
+    """Cierre de compra con ITBIS, gasto acumulado, envío de factura desde tu correo y emisión e-CF / UBL."""
     data = request.get_json(silent=True) or {}
 
     if not data.get("acepta_privacidad"):
@@ -637,6 +651,9 @@ def procesar_checkout():
     orden_id = f"ORD-{str(uuid.uuid4())[:6].upper()}"
     secuencia = len(ORDENES) + 1
     usuario_cliente = str(data.get("usuario") or session.get("usuario_activo") or data.get("nombre") or "Cliente").strip()
+    correo_factura = str(data.get("correo_factura") or (usuario_cliente if "@" in usuario_cliente else "")).strip()
+    metodo_pago = str(data.get("metodo_pago") or "Tarjeta Crédito / Débito").strip()
+    detalle_pago = str(data.get("detalle_pago") or "").strip()
 
     orden = {
         "id": orden_id,
@@ -645,15 +662,18 @@ def procesar_checkout():
         "modelo": modelo,
         "usuario": usuario_cliente,
         "cliente_nombre": str(data.get("nombre", "")).strip() or usuario_cliente,
-        "cliente_correo": usuario_cliente,
+        "cliente_correo": correo_factura or usuario_cliente,
         "rnc": str(data.get("rnc", "")).strip(),
         "direccion": str(data.get("direccion", "")).strip(),
-        "metodo_pago": str(data.get("metodo_pago", "")).strip(),
+        "metodo_pago": metodo_pago,
+        "detalle_pago": detalle_pago,
         "tiempo_entrega": TIEMPO_ENTREGA_MAXIMO,
         "items": items_procesados,
         "subtotal": subtotal,
         "itbis": itbis,
         "total": total,
+        "cancelada": False,
+        "reembolso_estado": None,
         "estado_entrega": "Pago Confirmado -> En Preparación en Almacén (Entrega en 4 a 6 días como máximo)"
     }
 
@@ -666,7 +686,68 @@ def procesar_checkout():
     orden["xml_ubl"] = xml_ubl
     ORDENES[orden_id] = orden
 
-    return jsonify({"ok": True, "orden": orden})
+    gasto_actual = round(GASTO_ACUMULADO.get(usuario_cliente, 0.0) + total, 2)
+    GASTO_ACUMULADO[usuario_cliente] = gasto_actual
+
+    detalle_items = "\n".join(
+        f"- {it['nombre']} x{it['cantidad']}: RD$ {it['subtotal']:,.2f}" for it in items_procesados
+    )
+    cuerpo_correo = (
+        f"Gracias por tu compra en TechStore RD.\n\n"
+        f"Orden: {orden_id} | e-NCF: {ncf} | Código DGII: {cod_seg}\n"
+        f"Cliente: {orden['cliente_nombre']}\n"
+        f"Método de pago: {metodo_pago}"
+        + (f" ({detalle_pago})" if detalle_pago else "")
+        + f"\n\nProductos:\n{detalle_items}\n\n"
+        f"Subtotal: RD$ {subtotal:,.2f}\n"
+        f"ITBIS (18%): RD$ {itbis:,.2f}\n"
+        f"Total pagado: RD$ {total:,.2f}\n"
+        f"Total gastado en la app: RD$ {gasto_actual:,.2f}\n"
+        f"{TIEMPO_ENTREGA_MAXIMO}"
+    )
+    enviado_correo, detalle_correo = enviar_correo_desde_tu_cuenta(
+        correo_factura,
+        f"Factura TechStore RD — {orden_id} ({ncf})",
+        cuerpo_correo,
+    )
+
+    return jsonify({
+        "ok": True,
+        "orden": orden,
+        "correo_enviado": enviado_correo,
+        "detalle_correo": detalle_correo,
+        "gasto_total_usuario": gasto_actual,
+    })
+
+
+@app.route("/api/orden/<orden_id>/cancelar-reembolso", methods=["POST"])
+def cancelar_orden_reembolso(orden_id):
+    """Cancela una orden activa, registra el reembolso y resta el monto del gasto acumulado."""
+    orden = ORDENES.get(orden_id)
+    if not orden:
+        return jsonify({"ok": False, "error": "Orden no encontrada."}), 404
+    if orden.get("cancelada"):
+        return jsonify({"ok": False, "error": "Esta orden ya fue cancelada y reembolsada."}), 400
+
+    orden["cancelada"] = True
+    orden["reembolso_estado"] = f"Pedido cancelado · Reembolso emitido por RD$ {orden['total']:,.2f}"
+    orden["estado_entrega"] = orden["reembolso_estado"]
+
+    usuario = orden.get("usuario") or "Cliente"
+    gasto_restante = round(max(0.0, GASTO_ACUMULADO.get(usuario, 0.0) - float(orden["total"])), 2)
+    GASTO_ACUMULADO[usuario] = gasto_restante
+
+    enviar_correo_desde_tu_cuenta(
+        orden.get("cliente_correo", ""),
+        f"Cancelación y reembolso — Orden {orden_id}",
+        f"Tu orden {orden_id} fue cancelada y se procesó el reembolso de RD$ {orden['total']:,.2f}.",
+    )
+
+    return jsonify({
+        "ok": True,
+        "orden": orden,
+        "gasto_total_usuario": gasto_restante,
+    })
 
 
 @app.route("/api/orden/<orden_id>/estado", methods=["POST"])
@@ -675,6 +756,9 @@ def avanzar_estado(orden_id):
     orden = ORDENES.get(orden_id)
     if not orden:
         return jsonify({"ok": False}), 404
+    if orden.get("cancelada"):
+        return jsonify({"ok": True, "estado": orden["estado_entrega"]})
+
     estados = [
         "Pago Confirmado -> En Preparación en Almacén (Entrega en 4 a 6 días como máximo)",
         "Despachado -> En Ruta de Entrega (Llegada estimada: 4 a 6 días como máximo)",
