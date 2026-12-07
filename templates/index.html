@@ -336,7 +336,7 @@
 
                             <button type="button" onclick="finalizarCompra()"
                                     class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl">
-                                Pagar y Emitir Factura / e-CF
+                                Pagar y Emitir Factura
                             </button>
                         </div>
                     </div>
@@ -364,15 +364,15 @@
                 <div id="lista-c2c" class="text-xs space-y-2 pt-2"></div>
             </div>
 
-            <!-- FACTURA GENERADA, TOTAL GASTADO Y CANCELACIÓN / REEMBOLSO -->
+            <!-- VOUCHER DE FACTURA LIMPIO (SIN CÓDIGOS XML) -->
             <div id="panel-orden-generada" class="hidden bg-white/95 p-6 rounded-2xl shadow-md border-2 border-emerald-500 space-y-5">
                 <div class="flex flex-wrap justify-between items-start gap-4 border-b pb-4">
                     <div>
-                        <span id="ord-badge-estado" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">FACTURA EMITIDA</span>
-                        <h3 class="text-lg font-extrabold mt-1">Orden <span id="ord-id"></span> | e-NCF: <span id="ord-ncf" class="font-mono text-blue-700"></span></h3>
-                        <p class="text-xs text-slate-500">Código Seguridad DGII: <strong id="ord-cod-seg" class="font-mono"></strong></p>
-                        <p class="text-xs text-slate-600 mt-0.5">Método: <strong id="ord-metodo"></strong> · Factura enviada a: <strong id="ord-correo-envio"></strong></p>
-                        <p class="text-xs text-amber-800 font-bold mt-1">Has gastado en esta app: <span id="ord-gasto-total">RD$ 0.00</span></p>
+                        <span id="ord-badge-estado" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">VOUCHER DE FACTURA</span>
+                        <h3 class="text-lg font-extrabold mt-1">TechStore RD · Orden <span id="ord-id"></span></h3>
+                        <p class="text-xs text-slate-500">e-NCF: <strong id="ord-ncf" class="font-mono text-blue-700"></strong> · Fecha: <strong id="ord-fecha"></strong></p>
+                        <p class="text-xs text-slate-600 mt-0.5">Cliente: <strong id="ord-cliente"></strong> · Correo: <strong id="ord-correo-envio"></strong></p>
+                        <p class="text-xs text-slate-600 mt-0.5">Método de pago: <strong id="ord-metodo"></strong> · Dirección: <strong id="ord-direccion"></strong></p>
                         <p class="text-xs text-emerald-700 font-bold mt-1">🚚 Su pedido llegará en 4 a 6 días como máximo.</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -380,8 +380,49 @@
                                 class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
                             Cancelar pedido y reembolsar
                         </button>
-                        <a id="btn-descargar-ecf" href="#" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-4 py-2 rounded-xl">⬇️ e-CF XML</a>
-                        <a id="btn-descargar-ubl" href="#" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">⬇️ UBL 2.1 XML</a>
+                        <button type="button" onclick="window.print()"
+                                class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
+                            🖨️ Imprimir voucher
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DETALLE DE LO CONSUMIDO Y TOTALES DEL VOUCHER -->
+                <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+                    <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between">
+                        <span>Detalle del consumo</span>
+                        <span>Moneda: DOP (RD$)</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-100 text-slate-600 border-b">
+                                <tr>
+                                    <th class="py-2.5 px-4">Artículo consumido</th>
+                                    <th class="py-2.5 px-3 text-center">Cant.</th>
+                                    <th class="py-2.5 px-3 text-right">Precio Unit.</th>
+                                    <th class="py-2.5 px-4 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="voucher-items-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                        </table>
+                    </div>
+                    <div class="p-4 bg-slate-50 border-t space-y-1.5 text-xs">
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal consumido:</span>
+                            <strong id="voucher-subtotal">RD$ 0.00</strong>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>ITBIS (18%):</span>
+                            <strong id="voucher-itbis">RD$ 0.00</strong>
+                        </div>
+                        <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1.5 border-t border-slate-200">
+                            <span>Total de esta compra:</span>
+                            <span id="voucher-total" class="text-emerald-700">RD$ 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-xs font-bold text-amber-800 pt-1">
+                            <span>Total acumulado consumido en la app:</span>
+                            <span id="ord-gasto-total">RD$ 0.00</span>
+                        </div>
                     </div>
                 </div>
 
@@ -393,11 +434,6 @@
                     <button type="button" onclick="avanzarEntrega()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl">
                         Siguiente etapa →
                     </button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <pre id="visor-ecf" class="bg-slate-900 text-emerald-400 p-3 rounded-xl text-[11px] overflow-x-auto h-56"></pre>
-                    <pre id="visor-ubl" class="bg-slate-900 text-sky-300 p-3 rounded-xl text-[11px] overflow-x-auto h-56"></pre>
                 </div>
             </div>
         </main>
@@ -724,18 +760,33 @@
 
             document.getElementById("panel-orden-generada").classList.remove("hidden");
             document.getElementById("ord-badge-estado").className = "bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded";
-            document.getElementById("ord-badge-estado").innerText = "FACTURA EMITIDA";
+            document.getElementById("ord-badge-estado").innerText = "VOUCHER DE FACTURA";
             document.getElementById("btn-cancelar-reembolso").classList.remove("hidden");
+
             document.getElementById("ord-id").innerText = ord.id;
             document.getElementById("ord-ncf").innerText = ord.ncf;
-            document.getElementById("ord-cod-seg").innerText = ord.codigo_seguridad;
-            document.getElementById("ord-metodo").innerText = ord.metodo_pago;
-            document.getElementById("ord-correo-envio").innerText = correoFactura || "No especificado";
+            document.getElementById("ord-fecha").innerText = ord.fecha || new Date().toLocaleString();
+            document.getElementById("ord-cliente").innerText = ord.cliente_nombre || usuarioActivo;
+            document.getElementById("ord-correo-envio").innerText = correoFactura || ord.cliente_correo || "No especificado";
+            document.getElementById("ord-metodo").innerText = ord.detalle_pago
+                ? `${ord.metodo_pago} (${ord.detalle_pago})`
+                : ord.metodo_pago;
+            document.getElementById("ord-direccion").innerText = ord.direccion || "República Dominicana";
             document.getElementById("ord-estado-entrega").innerText = ord.estado_entrega;
-            document.getElementById("visor-ecf").innerText = ord.xml_ecf;
-            document.getElementById("visor-ubl").innerText = ord.xml_ubl;
-            document.getElementById("btn-descargar-ecf").href = `/api/descargar/ecf/${ord.id}`;
-            document.getElementById("btn-descargar-ubl").href = `/api/descargar/ubl/${ord.id}`;
+
+            const filas = (ord.items || []).map(it => `
+                <tr>
+                    <td class="py-2.5 px-4 font-semibold text-slate-800">${it.imagen || "📦"} ${it.nombre}</td>
+                    <td class="py-2.5 px-3 text-center font-bold">${it.cantidad}</td>
+                    <td class="py-2.5 px-3 text-right text-slate-600">${formatoRD(it.precio)}</td>
+                    <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatoRD(it.subtotal)}</td>
+                </tr>
+            `).join("");
+            document.getElementById("voucher-items-body").innerHTML = filas;
+            document.getElementById("voucher-subtotal").innerText = formatoRD(ord.subtotal);
+            document.getElementById("voucher-itbis").innerText = formatoRD(ord.itbis);
+            document.getElementById("voucher-total").innerText = formatoRD(ord.total);
+
             document.getElementById("panel-orden-generada").scrollIntoView({ behavior: "smooth" });
         }
 
