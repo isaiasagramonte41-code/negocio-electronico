@@ -85,7 +85,7 @@
                     <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-800 border border-amber-400 flex items-center justify-center font-black text-amber-300 text-sm">TS</span>
                     <div>
                         <span class="font-extrabold text-base tracking-tight block">TechStore RD</span>
-                        <span class="text-[10px] text-sky-300 block">Tecnología sin límites · e-CF · UBL 2.1</span>
+                        <span class="text-[10px] text-sky-300 block">Tecnología sin límites · Facturación Electrónica</span>
                     </div>
                 </button>
 
@@ -165,7 +165,7 @@
                         Lo último en <span class="text-sky-300">TECNOLOGÍA</span>
                     </h2>
                     <p class="text-xs lg:text-sm text-slate-200">
-                        Celulares, laptops, consolas, audio, pantallas, redes y seguridad con ITBIS 18%, e-CF firmado y UBL 2.1.
+                        Celulares, laptops, consolas, audio, pantallas, redes y seguridad con ITBIS 18% y factura electrónica enviada a tu correo.
                     </p>
                 </div>
             </div>
@@ -255,7 +255,8 @@
                                         {% endif %}
                                         <span class="text-base font-extrabold text-slate-900 precio-display"
                                               data-b2c="{{ p.precio_b2c }}"
-                                              data-b2b="{{ p.precio_b2b }}">
+                                              data-b2b="{{ p.precio_b2b }}"
+                                              data-antes="{{ p.precio_antes | default(p.precio_b2c) }}">
                                             RD$ {{ "{:,.2f}".format(p.precio_b2c) }}
                                         </span>
                                     </div>
@@ -268,6 +269,7 @@
                                         data-imagen="{{ p.imagen | e }}"
                                         data-b2c="{{ p.precio_b2c }}"
                                         data-b2b="{{ p.precio_b2b }}"
+                                        data-antes="{{ p.precio_antes | default(p.precio_b2c) }}"
                                         data-min-b2b="{{ p.min_b2b }}"
                                         onclick="agregarCarritoDesdeBoton(this)"
                                         class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2.5 rounded-xl transition">
@@ -285,7 +287,7 @@
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <div>
                         <h3 class="font-extrabold text-lg text-slate-900">🛒 Mi carrito</h3>
-                        <p class="text-xs text-slate-500">Artículos seleccionados, método de pago real y factura enviada al correo.</p>
+                        <p class="text-xs text-slate-500">Artículos seleccionados, método de pago y factura enviada automáticamente a tu correo registrado.</p>
                     </div>
                     <button type="button" onclick="mostrarSeccion('tienda')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3.5 py-2 rounded-xl">
                         ← Seguir viendo productos
@@ -305,6 +307,7 @@
                     <div class="lg:col-span-5 space-y-3 bg-slate-50 p-4 rounded-2xl border">
                         <div class="text-xs space-y-1">
                             <div class="flex justify-between"><span>Subtotal:</span><span id="txt-subtotal">RD$ 0.00</span></div>
+                            <div class="flex justify-between text-emerald-700"><span>Descuento:</span><span id="txt-descuento">RD$ 0.00</span></div>
                             <div class="flex justify-between"><span>ITBIS (18%):</span><span id="txt-itbis">RD$ 0.00</span></div>
                             <div class="flex justify-between font-extrabold text-sm text-slate-900 pt-1"><span>Total a pagar:</span><span id="txt-total">RD$ 0.00</span></div>
                             <div class="flex justify-between text-[11px] text-amber-800 font-bold pt-1 border-t">
@@ -314,9 +317,12 @@
                         </div>
 
                         <div class="space-y-2 border-t pt-3">
+                            <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-[11px] text-blue-900">
+                                📧 Factura automática a tu correo registrado:
+                                <strong id="checkout-correo-registrado" class="font-mono">Sin correo registrado aún</strong>
+                            </div>
                             <input type="text" id="cliente-nombre" placeholder="Nombre completo o Razón Social" class="w-full text-xs border rounded-xl p-2.5 bg-white">
-                            <input type="email" id="cliente-correo-factura" placeholder="Correo para enviar tu factura (ej. correo@dominio.com)" class="w-full text-xs border rounded-xl p-2.5 bg-white">
-                            <input type="text" id="cliente-rnc" placeholder="RNC (B2B / e-CF E31)" class="w-full text-xs border rounded-xl p-2.5 bg-white hidden">
+                            <input type="text" id="cliente-rnc" placeholder="RNC o Cédula del cliente (opcional en B2C)" class="w-full text-xs border rounded-xl p-2.5 bg-white">
                             <input type="text" id="cliente-direccion" placeholder="Dirección de entrega" class="w-full text-xs border rounded-xl p-2.5 bg-white">
 
                             <label class="block text-[11px] font-bold text-slate-700 pt-1">Método de pago</label>
@@ -331,12 +337,12 @@
 
                             <label class="flex items-start gap-2 text-[11px] text-slate-600 bg-white p-2 rounded-xl border">
                                 <input type="checkbox" id="acepta-privacidad" checked class="mt-0.5">
-                                <span>Acepto protección de datos, envío de factura al correo y entrega en 4 a 6 días como máximo.</span>
+                                <span>Acepto protección de datos, envío de factura al correo registrado y entrega en 4 a 6 días como máximo.</span>
                             </label>
 
                             <button type="button" onclick="finalizarCompra()"
                                     class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl">
-                                Pagar y Emitir Factura
+                                Pagar y Enviar Factura
                             </button>
                         </div>
                     </div>
@@ -364,76 +370,123 @@
                 <div id="lista-c2c" class="text-xs space-y-2 pt-2"></div>
             </div>
 
-            <!-- VOUCHER DE FACTURA LIMPIO (SIN CÓDIGOS XML) -->
-            <div id="panel-orden-generada" class="hidden bg-white/95 p-6 rounded-2xl shadow-md border-2 border-emerald-500 space-y-5">
-                <div class="flex flex-wrap justify-between items-start gap-4 border-b pb-4">
-                    <div>
-                        <span id="ord-badge-estado" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded">VOUCHER DE FACTURA</span>
-                        <h3 class="text-lg font-extrabold mt-1">TechStore RD · Orden <span id="ord-id"></span></h3>
-                        <p class="text-xs text-slate-500">e-NCF: <strong id="ord-ncf" class="font-mono text-blue-700"></strong> · Fecha: <strong id="ord-fecha"></strong></p>
-                        <p class="text-xs text-slate-600 mt-0.5">Cliente: <strong id="ord-cliente"></strong> · Correo: <strong id="ord-correo-envio"></strong></p>
-                        <p class="text-xs text-slate-600 mt-0.5">Método de pago: <strong id="ord-metodo"></strong> · Dirección: <strong id="ord-direccion"></strong></p>
-                        <p class="text-xs text-emerald-700 font-bold mt-1">🚚 Su pedido llegará en 4 a 6 días como máximo.</p>
+            <!-- FACTURA DE VENTA COMPLETA (15 CAMPOS) -->
+            <div id="panel-orden-generada" class="hidden bg-white p-6 sm:p-8 rounded-2xl shadow-lg border-2 border-emerald-600 space-y-6">
+
+                <!-- 1. Nombre, 2. Logo, 3. RNC Emisor | 4. Número de factura y 5. Fecha -->
+                <div class="flex flex-wrap justify-between items-start gap-4 border-b-2 border-slate-200 pb-5">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-900 border-2 border-amber-400 flex items-center justify-center shadow-sm shrink-0">
+                            <span class="font-black text-amber-300 text-xl tracking-tighter">TS</span>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-black text-slate-900 tracking-tight">TECHSTORE RD SRL</h3>
+                            <p class="text-xs text-slate-600 font-semibold">Tecnología sin límites · República Dominicana</p>
+                            <p class="text-xs text-slate-700 font-bold mt-0.5">RNC Emisor: <span class="font-mono text-blue-800">131-99887-7</span></p>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="btn-cancelar-reembolso" onclick="cancelarPedidoReembolso()"
-                                class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                            Cancelar pedido y reembolsar
-                        </button>
-                        <button type="button" onclick="window.print()"
-                                class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl">
-                            🖨️ Imprimir voucher
-                        </button>
+
+                    <div class="text-left sm:text-right bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                        <span id="ord-badge-estado" class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase">FACTURA DE VENTA</span>
+                        <p class="text-xs text-slate-500 mt-1.5">Número de Factura: <strong id="ord-id" class="text-slate-900 font-mono"></strong></p>
+                        <p class="text-xs text-slate-500">e-NCF DGII: <strong id="ord-ncf" class="text-blue-700 font-mono"></strong></p>
+                        <p class="text-xs text-slate-500">Fecha de emisión: <strong id="ord-fecha" class="text-slate-800"></strong></p>
                     </div>
                 </div>
 
-                <!-- DETALLE DE LO CONSUMIDO Y TOTALES DEL VOUCHER -->
-                <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+                <!-- 6. Datos del cliente y 14. Método de pago -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+                    <div class="space-y-1">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Datos del Cliente</span>
+                        <p class="text-slate-700"><strong>Nombre / Razón Social:</strong> <span id="ord-cliente"></span></p>
+                        <p class="text-slate-700"><strong>RNC / Cédula / ID:</strong> <span id="ord-rnc-cliente" class="font-mono"></span></p>
+                        <p class="text-slate-700"><strong>Dirección:</strong> <span id="ord-direccion"></span></p>
+                        <p class="text-slate-700"><strong>Correo registrado:</strong> <span id="ord-correo-envio"></span></p>
+                    </div>
+                    <div class="space-y-1 md:border-l md:pl-4 border-slate-200">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 block">Condiciones y Pago</span>
+                        <p class="text-slate-700"><strong>Método de pago:</strong> <span id="ord-metodo"></span></p>
+                        <p class="text-slate-700"><strong>Tipo de comprobante:</strong> <span id="ord-modelo-texto"></span></p>
+                        <p id="ord-estado-correo" class="text-xs font-bold text-blue-700 pt-0.5"></p>
+                        <p class="text-emerald-700 font-bold pt-0.5">🚚 Su pedido llegará en 4 a 6 días como máximo.</p>
+                    </div>
+                </div>
+
+                <!-- 7. Descripción, 8. Cantidad, 9. Precio unitario, 12. Descuento, 10. Subtotal, 11. ITBIS, 13. Total -->
+                <div class="rounded-2xl border border-slate-200 overflow-hidden">
                     <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex justify-between">
-                        <span>Detalle del consumo</span>
-                        <span>Moneda: DOP (RD$)</span>
+                        <span>Detalle de Productos Facturados</span>
+                        <span>Moneda: Pesos Dominicanos (DOP)</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
-                            <thead class="bg-slate-100 text-slate-600 border-b">
+                            <thead class="bg-slate-100 text-slate-700 border-b font-bold">
                                 <tr>
-                                    <th class="py-2.5 px-4">Artículo consumido</th>
+                                    <th class="py-2.5 px-4">Descripción del producto</th>
                                     <th class="py-2.5 px-3 text-center">Cant.</th>
                                     <th class="py-2.5 px-3 text-right">Precio Unit.</th>
-                                    <th class="py-2.5 px-4 text-right">Total</th>
+                                    <th class="py-2.5 px-3 text-right">Descuento</th>
+                                    <th class="py-2.5 px-4 text-right">Importe</th>
                                 </tr>
                             </thead>
                             <tbody id="voucher-items-body" class="divide-y divide-slate-200 bg-white"></tbody>
                         </table>
                     </div>
-                    <div class="p-4 bg-slate-50 border-t space-y-1.5 text-xs">
-                        <div class="flex justify-between text-slate-600">
-                            <span>Subtotal consumido:</span>
-                            <strong id="voucher-subtotal">RD$ 0.00</strong>
+
+                    <div class="p-4 bg-slate-50 border-t flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                        <!-- 15. Firma o autorización -->
+                        <div class="w-full sm:w-1/2 border border-dashed border-slate-300 rounded-xl p-3 bg-white text-xs space-y-1">
+                            <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Firma y Autorización Electrónica</span>
+                            <p class="font-mono text-[11px] text-slate-700">Código Seguridad DGII: <strong id="ord-cod-seg" class="text-blue-700"></strong></p>
+                            <p class="text-[11px] text-slate-600">Autorizado por: <strong>TECHSTORE RD SRL (Firma Digital SHA-256)</strong></p>
+                            <div class="pt-3 border-b border-slate-400 w-48"></div>
+                            <span class="text-[10px] text-slate-400 block">Sello / Firma Autorizada</span>
                         </div>
-                        <div class="flex justify-between text-slate-600">
-                            <span>ITBIS (18%):</span>
-                            <strong id="voucher-itbis">RD$ 0.00</strong>
-                        </div>
-                        <div class="flex justify-between text-sm font-extrabold text-slate-900 pt-1.5 border-t border-slate-200">
-                            <span>Total de esta compra:</span>
-                            <span id="voucher-total" class="text-emerald-700">RD$ 0.00</span>
-                        </div>
-                        <div class="flex justify-between text-xs font-bold text-amber-800 pt-1">
-                            <span>Total acumulado consumido en la app:</span>
-                            <span id="ord-gasto-total">RD$ 0.00</span>
+
+                        <div class="w-full sm:w-1/2 space-y-1.5 text-xs">
+                            <div class="flex justify-between text-slate-600">
+                                <span>Subtotal (antes de impuestos):</span>
+                                <strong id="voucher-subtotal">RD$ 0.00</strong>
+                            </div>
+                            <div class="flex justify-between text-emerald-700">
+                                <span>Descuento aplicado:</span>
+                                <strong id="voucher-descuento">RD$ 0.00</strong>
+                            </div>
+                            <div class="flex justify-between text-slate-600">
+                                <span>ITBIS (18%):</span>
+                                <strong id="voucher-itbis">RD$ 0.00</strong>
+                            </div>
+                            <div class="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-300">
+                                <span>TOTAL A PAGAR:</span>
+                                <span id="voucher-total" class="text-emerald-700">RD$ 0.00</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] font-bold text-amber-800 pt-1">
+                                <span>Total acumulado gastado en la app:</span>
+                                <span id="ord-gasto-total">RD$ 0.00</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
+                <!-- Controles de estado, impresión y reembolso -->
                 <div class="bg-slate-50 p-3.5 rounded-xl border flex flex-wrap justify-between items-center gap-3">
                     <div>
                         <span class="text-xs font-bold text-slate-500 uppercase">Estado Logístico / Reembolso:</span>
                         <p id="ord-estado-entrega" class="text-xs font-bold text-indigo-700 mt-0.5"></p>
                     </div>
-                    <button type="button" onclick="avanzarEntrega()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl">
-                        Siguiente etapa →
-                    </button>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="avanzarEntrega()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2 rounded-xl">
+                            Siguiente etapa →
+                        </button>
+                        <button type="button" id="btn-cancelar-reembolso" onclick="cancelarPedidoReembolso()"
+                                class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+                            Cancelar y reembolsar
+                        </button>
+                        <button type="button" onclick="window.print()"
+                                class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
+                            🖨️ Imprimir factura
+                        </button>
+                    </div>
                 </div>
             </div>
         </main>
@@ -447,12 +500,21 @@
         let carrito = [];
         let ordenActualId = null;
         let gastoTotalApp = 0;
+        let correoRegistradoUsuario = "";
 
         function formatoRD(valor) {
             return "RD$ " + Number(valor || 0).toLocaleString("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
+        }
+
+        function setCorreoRegistrado(correo) {
+            const limpio = (correo || "").trim();
+            if (limpio.includes("@")) {
+                correoRegistradoUsuario = limpio;
+                document.getElementById("checkout-correo-registrado").innerText = limpio;
+            }
         }
 
         function actualizarGastoUI(nuevoMonto) {
@@ -512,8 +574,11 @@
 
             const etiqueta = nombre || data.usuario || usuario;
             document.getElementById("perfil-nombre-btn").innerText = etiqueta;
-            if (usuario.includes("@") && !document.getElementById("cliente-correo-factura").value.trim()) {
-                document.getElementById("cliente-correo-factura").value = usuario;
+            if (nombre && !document.getElementById("cliente-nombre").value.trim()) {
+                document.getElementById("cliente-nombre").value = nombre;
+            }
+            if (usuario.includes("@")) {
+                setCorreoRegistrado(usuario);
             }
             cerrarModalCuenta();
         }
@@ -524,6 +589,8 @@
             carrito = [];
             deseos.clear();
             ordenActualId = null;
+            correoRegistradoUsuario = "";
+            document.getElementById("checkout-correo-registrado").innerText = "Sin correo registrado aún";
             actualizarGastoUI(0);
             renderCarrito();
             document.getElementById("contador-deseos").innerText = "0";
@@ -635,7 +702,6 @@
                 ? "px-2.5 py-1 rounded font-bold bg-blue-600 text-white"
                 : "px-2.5 py-1 rounded font-bold bg-slate-800 text-slate-300";
 
-            document.getElementById("cliente-rnc").classList.toggle("hidden", modelo !== "B2B");
             document.querySelectorAll(".badge-min-b2b").forEach(el => el.classList.toggle("hidden", modelo !== "B2B"));
 
             document.getElementById("titulo-modelo").innerText = modelo === "B2B"
@@ -658,6 +724,7 @@
             const imagen = btn.dataset.imagen || "📦";
             const precioB2C = parseFloat(btn.dataset.b2c);
             const precioB2B = parseFloat(btn.dataset.b2b);
+            const precioAntes = parseFloat(btn.dataset.antes || precioB2C);
             const minB2B = parseInt(btn.dataset.minB2b, 10) || 1;
 
             const existente = carrito.find(i => i.id === id);
@@ -665,7 +732,7 @@
             if (existente) {
                 existente.cantidad += 1;
             } else {
-                carrito.push({ id, nombre, imagen, precioB2C, precioB2B, minB2B, cantidad: cantInicial });
+                carrito.push({ id, nombre, imagen, precioB2C, precioB2B, precioAntes, minB2B, cantidad: cantInicial });
             }
             renderCarrito();
         }
@@ -691,16 +758,21 @@
             if (carrito.length === 0) {
                 cont.innerHTML = "<p class=\"italic text-slate-400\">No hay productos en el carrito.</p>";
                 document.getElementById("txt-subtotal").innerText = "RD$ 0.00";
+                document.getElementById("txt-descuento").innerText = "RD$ 0.00";
                 document.getElementById("txt-itbis").innerText = "RD$ 0.00";
                 document.getElementById("txt-total").innerText = "RD$ 0.00";
                 return;
             }
 
             let sub = 0;
+            let descTotal = 0;
             cont.innerHTML = carrito.map((item, idx) => {
                 const precio = modeloActual === "B2B" ? item.precioB2B : item.precioB2C;
+                const antes = Math.max(precio, item.precioAntes || precio);
+                const descUnit = modeloActual === "B2C" ? Math.max(0, antes - precio) : 0;
                 const totalItem = precio * item.cantidad;
                 sub += totalItem;
+                descTotal += descUnit * item.cantidad;
                 return `
                     <div class="flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border">
                         <span class="text-2xl">${item.imagen || "📦"}</span>
@@ -723,18 +795,25 @@
 
             const itbis = sub * 0.18;
             document.getElementById("txt-subtotal").innerText = formatoRD(sub);
+            document.getElementById("txt-descuento").innerText = formatoRD(descTotal);
             document.getElementById("txt-itbis").innerText = formatoRD(itbis);
             document.getElementById("txt-total").innerText = formatoRD(sub + itbis);
         }
 
         async function finalizarCompra() {
             const usuarioActivo = document.getElementById("perfil-nombre-btn").innerText.trim() || "Cliente";
-            const correoFactura = document.getElementById("cliente-correo-factura").value.trim();
+            const correoDestino = correoRegistradoUsuario || (usuarioActivo.includes("@") ? usuarioActivo : "");
+
+            if (!correoDestino) {
+                alert("Primero registra o inicia sesión con tu correo electrónico en Perfil → Agregar cuenta para recibir la factura automáticamente.");
+                abrirModalCuenta();
+                return;
+            }
 
             const payload = {
                 modelo: modeloActual,
                 usuario: usuarioActivo,
-                correo_factura: correoFactura,
+                correo_factura: correoDestino,
                 items: carrito,
                 nombre: document.getElementById("cliente-nombre").value,
                 rnc: document.getElementById("cliente-rnc").value,
@@ -759,31 +838,48 @@
             actualizarGastoUI(data.gasto_total_usuario);
 
             document.getElementById("panel-orden-generada").classList.remove("hidden");
-            document.getElementById("ord-badge-estado").className = "bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded";
-            document.getElementById("ord-badge-estado").innerText = "VOUCHER DE FACTURA";
+            document.getElementById("ord-badge-estado").className = "bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase";
+            document.getElementById("ord-badge-estado").innerText = "FACTURA DE VENTA EMITIDA";
             document.getElementById("btn-cancelar-reembolso").classList.remove("hidden");
 
             document.getElementById("ord-id").innerText = ord.id;
             document.getElementById("ord-ncf").innerText = ord.ncf;
             document.getElementById("ord-fecha").innerText = ord.fecha || new Date().toLocaleString();
             document.getElementById("ord-cliente").innerText = ord.cliente_nombre || usuarioActivo;
-            document.getElementById("ord-correo-envio").innerText = correoFactura || ord.cliente_correo || "No especificado";
+            document.getElementById("ord-rnc-cliente").innerText = ord.rnc || "Consumidor Final (N/A)";
+            document.getElementById("ord-direccion").innerText = ord.direccion || "República Dominicana";
+            document.getElementById("ord-correo-envio").innerText = correoDestino;
             document.getElementById("ord-metodo").innerText = ord.detalle_pago
                 ? `${ord.metodo_pago} (${ord.detalle_pago})`
                 : ord.metodo_pago;
-            document.getElementById("ord-direccion").innerText = ord.direccion || "República Dominicana";
+            document.getElementById("ord-modelo-texto").innerText = ord.modelo === "B2B"
+                ? "Crédito Fiscal (e-CF Tipo 31)"
+                : "Consumo (e-CF Tipo 32)";
+            document.getElementById("ord-estado-correo").innerText = data.correo_enviado
+                ? `✅ Factura enviada desde TechStore RD a ${correoDestino}`
+                : `⚠️ ${data.detalle_correo || "Revisa la configuración SMTP en Render"}`;
+            document.getElementById("ord-cod-seg").innerText = ord.codigo_seguridad || "AUTORIZADO";
             document.getElementById("ord-estado-entrega").innerText = ord.estado_entrega;
 
-            const filas = (ord.items || []).map(it => `
-                <tr>
-                    <td class="py-2.5 px-4 font-semibold text-slate-800">${it.imagen || "📦"} ${it.nombre}</td>
-                    <td class="py-2.5 px-3 text-center font-bold">${it.cantidad}</td>
-                    <td class="py-2.5 px-3 text-right text-slate-600">${formatoRD(it.precio)}</td>
-                    <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatoRD(it.subtotal)}</td>
-                </tr>
-            `).join("");
+            let descAcum = 0;
+            const filas = (ord.items || []).map(it => {
+                const prodCat = carrito.find(c => c.id === it.id);
+                const antes = prodCat ? Math.max(it.precio, prodCat.precioAntes || it.precio) : it.precio;
+                const descItem = ord.modelo === "B2C" ? Math.max(0, (antes - it.precio) * it.cantidad) : 0;
+                descAcum += descItem;
+                return `
+                    <tr>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${it.imagen || "📦"} ${it.nombre}</td>
+                        <td class="py-2.5 px-3 text-center font-bold">${it.cantidad}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-600">${formatoRD(it.precio)}</td>
+                        <td class="py-2.5 px-3 text-right text-emerald-700">${formatoRD(descItem)}</td>
+                        <td class="py-2.5 px-4 text-right font-bold text-slate-900">${formatoRD(it.subtotal)}</td>
+                    </tr>
+                `;
+            }).join("");
             document.getElementById("voucher-items-body").innerHTML = filas;
             document.getElementById("voucher-subtotal").innerText = formatoRD(ord.subtotal);
+            document.getElementById("voucher-descuento").innerText = formatoRD(ord.descuento_total || descAcum);
             document.getElementById("voucher-itbis").innerText = formatoRD(ord.itbis);
             document.getElementById("voucher-total").innerText = formatoRD(ord.total);
 
@@ -797,7 +893,7 @@
             if (!data.ok) return alert(data.error || "No se pudo cancelar el pedido.");
 
             actualizarGastoUI(data.gasto_total_usuario);
-            document.getElementById("ord-badge-estado").className = "bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-1 rounded";
+            document.getElementById("ord-badge-estado").className = "bg-rose-100 text-rose-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded uppercase";
             document.getElementById("ord-badge-estado").innerText = "CANCELADO Y REEMBOLSADO";
             document.getElementById("ord-estado-entrega").innerText = data.orden.reembolso_estado;
             document.getElementById("btn-cancelar-reembolso").classList.add("hidden");
